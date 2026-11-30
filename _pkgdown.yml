@@ -229,6 +229,12 @@ reference:
       - compute_ahi
       - compute_odi
 
+  - title: "Oximetry"
+    desc: "SpO2 statistics per epoch and over the staged sleep of a window."
+    contents:
+      - compute_spo2
+      - summarise_spo2
+
   - title: "Cardiac"
     desc: "HRV metrics across sleep stages."
     contents:
