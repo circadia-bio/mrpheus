@@ -23,6 +23,7 @@
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_slow_oscillations.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_spectrogram.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_spindles.html</loc></url>
+<url><loc>https://mrpheus.circadia-lab.uk/reference/compute_spo2.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_temporal_bandpower.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/correct_eog_ica.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/correct_eog_regression.html</loc></url>
@@ -41,5 +42,6 @@
 <url><loc>https://mrpheus.circadia-lab.uk/reference/read_philips_physlog.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/remove_dc.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/stage_epochs.html</loc></url>
+<url><loc>https://mrpheus.circadia-lab.uk/reference/summarise_spo2.html</loc></url>
 </urlset>
 

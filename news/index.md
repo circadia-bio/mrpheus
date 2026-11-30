@@ -1,5 +1,34 @@
 # Changelog
 
+## mrpheus (development version)
+
+### 🫁 New functions: `compute_spo2()` and `summarise_spo2()`
+
+SpO2 statistics from an oximetry channel, written for hypnos and usable
+on their own.
+
+- `compute_spo2(psg, spo2_channel)` returns one row per epoch: the
+  number of valid samples, whether the epoch is valid, the mean, minimum
+  and maximum of the valid samples, and the number of samples below 90.
+  A sample is a dropout when it is `NA` or outside `range` (default 50
+  to 100 percent; narrow it to the header’s physical range if that is
+  narrower). An epoch is valid when more than half of its samples are
+  not dropouts (`valid_share`). Flat runs are not dropouts, because SpO2
+  legitimately stays at one value.
+- `summarise_spo2(x, stage, epochs)` summarises that result over a
+  window: mean (weighted by valid samples), minimum, maximum, time below
+  90 (`t90_min`, strictly below, in minutes from the sampling rate) and
+  `invalid_min`, the minutes of sleep without valid SpO2. Only epochs
+  staged as sleep (`sleep_stages`) with valid SpO2 count; a number with
+  no valid SpO2 behind it is `NA`, not 0.
+- The 50 percent floor and the “more than half” rule are choices, not a
+  standard. The oximeter’s averaging time is not corrected for.
+- `tests/testthat/test-compute_spo2.R`: hand-worked numbers for the
+  dropout rules, the boundary at 90, the “more than half” rule, sampling
+  rates of 1 and 25 Hz, smaller windows, stage codes and the error
+  messages. Putting each of six rules back one at a time makes the tests
+  fail.
+
 ## mrpheus 0.2.0 (2026-11)
 
 ### 🛏️ `stage_epochs()`: now reproduces YASA (results change)

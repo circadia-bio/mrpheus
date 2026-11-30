@@ -80,6 +80,15 @@ Apnea/hypopnea detection and respiratory indices.
 - [`compute_odi()`](https://mrpheus.circadia-lab.uk/reference/compute_odi.md)
   : Compute Oxygen Desaturation Index (ODI)
 
+## Oximetry
+
+SpO2 statistics per epoch and over the staged sleep of a window.
+
+- [`compute_spo2()`](https://mrpheus.circadia-lab.uk/reference/compute_spo2.md)
+  : Per-epoch SpO2 statistics, with dropouts left out
+- [`summarise_spo2()`](https://mrpheus.circadia-lab.uk/reference/summarise_spo2.md)
+  : Summarise SpO2 over the staged sleep of a window
+
 ## Cardiac
 
 HRV metrics across sleep stages.
