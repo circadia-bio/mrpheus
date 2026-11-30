@@ -10,6 +10,8 @@ Read and prepare PSG recordings.
   : Prepare a PSG recording for analysis
 - [`preprocess_psg()`](https://mrpheus.circadia-lab.uk/reference/preprocess_psg.md)
   : Preprocess a PSG recording
+- [`read_annotations()`](https://mrpheus.circadia-lab.uk/reference/read_annotations.md)
+  : Read scored events from NSRR XML or EDF+ annotations
 
 ## Signal filtering
 
@@ -71,7 +73,9 @@ Automatic AASM epoch staging and hypnogram export.
 
 ## Respiratory
 
-Apnea/hypopnea detection and respiratory indices.
+Apnea/hypopnea detection and respiratory indices. Experimental:
+detect_apneas() and compute_odi() are not yet implemented; they warn and
+return an empty events table and NA.
 
 - [`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md)
   : Detect respiratory events (apneas and hypopneas)
@@ -91,7 +95,8 @@ SpO2 statistics per epoch and over the staged sleep of a window.
 
 ## Cardiac
 
-HRV metrics across sleep stages.
+HRV metrics across sleep stages. Experimental: compute_hrv_sleep() is
+not yet implemented; it warns and returns NA.
 
 - [`compute_hrv_sleep()`](https://mrpheus.circadia-lab.uk/reference/compute_hrv_sleep.md)
   : Compute HRV metrics across sleep stages

@@ -81,11 +81,17 @@ underworld to navigate the unconscious, gives it its spirit.
   [`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md),
   [`compute_ahi()`](https://mrpheus.circadia-lab.uk/reference/compute_ahi.md),
   [`compute_odi()`](https://mrpheus.circadia-lab.uk/reference/compute_odi.md)
+  ([`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md)
+  and
+  [`compute_odi()`](https://mrpheus.circadia-lab.uk/reference/compute_odi.md)
+  are **experimental**: not yet implemented, they warn and return an
+  empty events table and `NA`)
 - 💓 **Cardiac rhythm** —
   [`detect_qrs()`](https://mrpheus.circadia-lab.uk/reference/detect_qrs.md)
   (Pan-Tompkins),
   [`compute_hr_signal()`](https://mrpheus.circadia-lab.uk/reference/compute_hr_signal.md),
-  [`compute_hrv_sleep()`](https://mrpheus.circadia-lab.uk/reference/compute_hrv_sleep.md),
+  [`compute_hrv_sleep()`](https://mrpheus.circadia-lab.uk/reference/compute_hrv_sleep.md)
+  (**experimental**: not yet implemented, it warns and returns `NA`),
   [`compute_hrv_freq()`](https://mrpheus.circadia-lab.uk/reference/compute_hrv_freq.md)
   (respiration-locked HF-HRV for neonatal physlog data)
 - 🏥 **Philips PMU ingestion** —

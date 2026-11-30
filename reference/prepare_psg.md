@@ -17,7 +17,14 @@ prepare_psg(
   emg_pattern = "EMG|chin|Chin",
   ecg_pattern = "ECG|EKG",
   resp_pattern = "Thor|Abdo|Flow|SpO2|airflow",
-  flat_threshold = 1e-06
+  flat_threshold = 1e-06,
+  airflow_pattern = "Flow|flow|FLOW|Nasal|Therm|Cannula",
+  spo2_pattern = "SpO2|SPO2|SaO2|SAO2",
+  effort_pattern = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt",
+  leg_emg_pattern = "Leg|LEG|Tib|PLM",
+  position_pattern = "Pos|POS",
+  snore_pattern = "Snor|SNOR",
+  pulse_pattern = "Pulse|PULSE|Pleth|PLETH"
 )
 ```
 
@@ -62,6 +69,42 @@ prepare_psg(
   Numeric. Variance below this value flags a channel as flat/bad.
   Default `1e-6`.
 
+- airflow_pattern:
+
+  Character. Regex pattern to identify airflow channels (nasal pressure,
+  thermistor, flow). Default `"Flow|flow|FLOW|Nasal|Therm|Cannula"`.
+
+- spo2_pattern:
+
+  Character. Regex pattern to identify oxygen saturation channels.
+  Default `"SpO2|SPO2|SaO2|SAO2"`.
+
+- effort_pattern:
+
+  Character. Regex pattern to identify respiratory effort channels
+  (thoracic and abdominal belts). Default
+  `"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt"`.
+
+- leg_emg_pattern:
+
+  Character. Regex pattern to identify leg (tibialis) EMG channels.
+  Default `"Leg|LEG|Tib|PLM"`.
+
+- position_pattern:
+
+  Character. Regex pattern to identify body position channels. Default
+  `"Pos|POS"`.
+
+- snore_pattern:
+
+  Character. Regex pattern to identify snore channels. Default
+  `"Snor|SNOR"`.
+
+- pulse_pattern:
+
+  Character. Regex pattern to identify pulse or plethysmography
+  channels. Default `"Pulse|PULSE|Pleth|PLETH"`.
+
 ## Value
 
 A list of class `mrpheus_psg` with components:
@@ -85,8 +128,30 @@ A list of class `mrpheus_psg` with components:
 
 - channel_map:
 
-  Data frame. Channel label, detected type (EEG/EOG/EMG/ECG/RESP/OTHER),
+  Data frame. Channel label, detected type
+  (EEG/EOG/EMG/ECG/AIRFLOW/SPO2/EFFORT/LEG_EMG/POSITION/SNORE/PULSE/RESP/OTHER),
   sample rate, and `bad` flag.
+
+## Details
+
+A channel gets the first type whose pattern matches its label (matching
+is case sensitive), in this order: `SPO2`, `EEG`, `EOG`, `EMG`, `ECG`,
+`AIRFLOW`, `EFFORT`, `LEG_EMG`, `POSITION`, `SNORE`, `PULSE`, `RESP`,
+and `OTHER` when none matches.
+
+`SPO2` comes first because `eeg_pattern` contains `"O2"`, which every
+common oximetry label (`"SpO2"`, `"SaO2"`) contains too; tested after
+`EEG` those labels would be typed `EEG`. The four older types keep their
+place ahead of the new ones, so a label that matched `EEG`, `EOG`, `EMG`
+or `ECG` before still does, with one exception: a label that matches
+`spo2_pattern`. In particular a leg EMG label that also matches
+`emg_pattern` (for example `"EMG Leg"`) stays `EMG`; give `emg_pattern`
+a narrower value, for example `"chin|Chin"`, to have it typed `LEG_EMG`.
+
+`RESP` is the fallback: a label that matches `resp_pattern` but none of
+the patterns above. With the default patterns every label that
+`resp_pattern` matches is matched by one of them first, so `RESP` is
+reached only when `resp_pattern` is changed.
 
 ## Examples
 

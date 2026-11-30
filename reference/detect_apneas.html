@@ -172,7 +172,9 @@ reduction with &gt;= 3% SpO2 desaturation or arousal for &gt;= 10 s (hypopnea).<
 
 <dt id="arg-airflow-channel">airflow_channel<a class="anchor" aria-label="anchor" href="#arg-airflow-channel"></a></dt>
 <dd><p>Character. Airflow channel label (e.g. nasal pressure
-or thermistor). If <code>NULL</code> (default), the first RESP channel is used.</p></dd>
+or thermistor). If <code>NULL</code> (default), the first non-bad AIRFLOW channel is
+used, or failing that the first non-bad RESP channel. An SPO2 or EFFORT
+channel is never chosen automatically.</p></dd>
 
 
 <dt id="arg-spo-channel">spo2_channel<a class="anchor" aria-label="anchor" href="#arg-spo-channel"></a></dt>

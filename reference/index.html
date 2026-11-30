@@ -164,6 +164,13 @@
 
         </dt>
         <dd>Preprocess a PSG recording</dd>
+
+        <dt>
+
+          <code><a href="read_annotations.html">read_annotations()</a></code>
+
+        </dt>
+        <dd>Read scored events from NSRR XML or EDF+ annotations</dd>
       </dl></div><div class="section level2">
       <h2 id="signal-filtering">Signal filtering<a class="anchor" aria-label="anchor" href="#signal-filtering"></a></h2>
 
@@ -319,7 +326,7 @@
       </dl></div><div class="section level2">
       <h2 id="respiratory">Respiratory<a class="anchor" aria-label="anchor" href="#respiratory"></a></h2>
 
-      <div class="section-desc"><p>Apnea/hypopnea detection and respiratory indices.</p></div>
+      <div class="section-desc"><p>Apnea/hypopnea detection and respiratory indices. Experimental: detect_apneas() and compute_odi() are not yet implemented; they warn and return an empty events table and NA.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -372,7 +379,7 @@
       </dl></div><div class="section level2">
       <h2 id="cardiac">Cardiac<a class="anchor" aria-label="anchor" href="#cardiac"></a></h2>
 
-      <div class="section-desc"><p>HRV metrics across sleep stages.</p></div>
+      <div class="section-desc"><p>HRV metrics across sleep stages. Experimental: compute_hrv_sleep() is not yet implemented; it warns and returns NA.</p></div>
 
       <dl></dl></div><div class="section level2">
 

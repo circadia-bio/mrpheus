@@ -30,7 +30,9 @@ detect_apneas(
 - airflow_channel:
 
   Character. Airflow channel label (e.g. nasal pressure or thermistor).
-  If `NULL` (default), the first RESP channel is used.
+  If `NULL` (default), the first non-bad AIRFLOW channel is used, or
+  failing that the first non-bad RESP channel. An SPO2 or EFFORT channel
+  is never chosen automatically.
 
 - spo2_channel:
 
