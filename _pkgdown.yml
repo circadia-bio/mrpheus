@@ -183,6 +183,7 @@ reference:
       - read_edf
       - prepare_psg
       - preprocess_psg
+      - read_annotations
 
   - title: "Signal filtering"
     desc: "Low-level filter functions for physiological signals."
@@ -223,7 +224,7 @@ reference:
       - export_hypnogram
 
   - title: "Respiratory"
-    desc: "Apnea/hypopnea detection and respiratory indices."
+    desc: "Apnea/hypopnea detection and respiratory indices. Experimental: detect_apneas() and compute_odi() are not yet implemented; they warn and return an empty events table and NA."
     contents:
       - detect_apneas
       - compute_ahi
@@ -236,7 +237,7 @@ reference:
       - summarise_spo2
 
   - title: "Cardiac"
-    desc: "HRV metrics across sleep stages."
+    desc: "HRV metrics across sleep stages. Experimental: compute_hrv_sleep() is not yet implemented; it warns and returns NA."
     contents:
       - compute_hrv_sleep
 

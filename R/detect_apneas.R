@@ -7,7 +7,9 @@
 #'
 #' @param psg An `mrpheus_psg` object from [mrpheus::prepare_psg()].
 #' @param airflow_channel Character. Airflow channel label (e.g. nasal pressure
-#'   or thermistor). If `NULL` (default), the first RESP channel is used.
+#'   or thermistor). If `NULL` (default), the first non-bad AIRFLOW channel is
+#'   used, or failing that the first non-bad RESP channel. An SPO2 or EFFORT
+#'   channel is never chosen automatically.
 #' @param spo2_channel Character or `NULL`. SpO2 channel for hypopnea scoring.
 #' @param min_duration_s Numeric. Minimum event duration in seconds. Default `10`.
 #' @param apnea_threshold Numeric. Fractional reduction required for apnea
@@ -36,11 +38,10 @@ detect_apneas <- function(psg,
                           desaturation_threshold = 3) {
   stopifnot(inherits(psg, "mrpheus_psg"))
 
-  airflow_channel <- airflow_channel %||%
-    psg$channel_map$label[psg$channel_map$type == "RESP" & !psg$channel_map$bad][1]
+  airflow_channel <- airflow_channel %||% .default_airflow_channel(psg$channel_map)
 
   if (is.na(airflow_channel)) {
-    cli::cli_abort("No RESP channel available. Check `prepare_psg()` channel map.")
+    cli::cli_abort("No AIRFLOW or RESP channel available. Check `prepare_psg()` channel map.")
   }
 
   cli::cli_alert_warning(
@@ -54,6 +55,17 @@ detect_apneas <- function(psg,
     ),
     summary = tibble::tibble(n_apneas = 0L, n_hypopneas = 0L, n_events = 0L)
   )
+}
+
+# The airflow channel detect_apneas() uses when none is given: the first non-bad
+# AIRFLOW channel, else the first non-bad RESP channel, else NA. SPO2 and EFFORT
+# channels are never chosen.
+.default_airflow_channel <- function(channel_map) {
+  for (type in c("AIRFLOW", "RESP")) {
+    lbl <- channel_map$label[channel_map$type == type & !channel_map$bad][1]
+    if (!is.na(lbl)) return(lbl)
+  }
+  NA_character_
 }
 
 #' Compute Apnea-Hypopnea Index (AHI)

@@ -1,5 +1,43 @@
 ## mrpheus (development version)
 
+### 🧭 Phase 0 of the PSG metrics roadmap: channel types, event annotations, experimental labels
+
+Groundwork for respiratory, arousal and limb-movement metrics. No detector is added.
+
+* `prepare_psg()` types seven more kinds of channel: `AIRFLOW`, `SPO2`, `EFFORT`,
+  `LEG_EMG`, `POSITION`, `SNORE` and `PULSE`, each with a pattern argument
+  (`airflow_pattern`, `spo2_pattern`, `effort_pattern`, `leg_emg_pattern`,
+  `position_pattern`, `snore_pattern`, `pulse_pattern`; they follow `flat_threshold`, so
+  positional calls are unaffected). `RESP` stays as the fallback for a label that only
+  `resp_pattern` matches; with the default patterns that cannot happen, because every label
+  the default `resp_pattern` matches now has a more specific type.
+* **`SpO2` was typed EEG, not RESP.** `eeg_pattern` contains `"O2"`, which `"SpO2"`, `"SaO2"`
+  and `"SPO2"` contain too, and EEG was tested first. `SPO2` is now tested first, so these
+  labels are typed `SPO2`. This is the one change to existing types: a recording with an
+  oximetry channel no longer has it in the default EEG channels of `compute_band_power()`,
+  `detect_artifacts()`, `correct_eog_*()`, `preprocess_psg()` and `stage_epochs()`. Every label
+  that matches none of the new patterns is typed exactly as before, and `EEG`, `EOG`, `EMG` and
+  `ECG` keep their place ahead of the other new types, so a label such as `"EMG Leg"` stays `EMG`
+  (narrow `emg_pattern` to type it `LEG_EMG`).
+* `detect_apneas()` takes its default airflow channel from the first non-bad `AIRFLOW` channel,
+  else the first non-bad `RESP` channel, and never an `SPO2` or `EFFORT` channel. It used to take
+  the first `RESP` channel, which could be oximetry or an effort belt. It is still a stub.
+  `compute_spo2()` takes its channel explicitly and is unchanged.
+* New `read_annotations()`: scored events from an NSRR annotation XML file or from the
+  annotations of an EDF+ file, as a tibble with `onset_s`, `duration_s` and `type`. Text is
+  returned as the file gives it; NSRR sleep stage events are rows like any other. XML is read
+  with base R, so there is no new dependency.
+* `detect_apneas()`, `compute_odi()` and `compute_hrv_sleep()` are marked experimental in the
+  README, `DESCRIPTION` and the pkgdown reference page: they are stubs, as they were. No
+  behaviour change.
+* Internal: `.psg_signal()` rebuilds the continuous signal of a channel from `psg$epochs`.
+  `compute_spindles()` and `compute_slow_oscillations()` each had the same lines and now call it;
+  their output and their parity tests are unchanged.
+* Tests: `test-prepare_psg-types.R` (old labels typed as before, each new type, the order of the
+  rules, the pattern arguments, the airflow default, the three stubs, `.psg_signal()`) and
+  `test-read_annotations.R` (synthetic NSRR XML in both layouts and a synthetic EDF+ file).
+  Putting each new rule back out one at a time makes a test fail. All fixtures are synthetic.
+
 ### 🫁 New functions: `compute_spo2()` and `summarise_spo2()`
 
 SpO2 statistics from an oximetry channel, written for hypnos and usable on their own.

@@ -12,7 +12,14 @@ prepare_psg(
   emg_pattern = "EMG|chin|Chin",
   ecg_pattern = "ECG|EKG",
   resp_pattern = "Thor|Abdo|Flow|SpO2|airflow",
-  flat_threshold = 1e-06
+  flat_threshold = 1e-06,
+  airflow_pattern = "Flow|flow|FLOW|Nasal|Therm|Cannula",
+  spo2_pattern = "SpO2|SPO2|SaO2|SAO2",
+  effort_pattern = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt",
+  leg_emg_pattern = "Leg|LEG|Tib|PLM",
+  position_pattern = "Pos|POS",
+  snore_pattern = "Snor|SNOR",
+  pulse_pattern = "Pulse|PULSE|Pleth|PLETH"
 )
 }
 \arguments{
@@ -38,6 +45,29 @@ Default \code{"Thor|Abdo|Flow|SpO2|airflow"}.}
 
 \item{flat_threshold}{Numeric. Variance below this value flags a channel as
 flat/bad. Default \code{1e-6}.}
+
+\item{airflow_pattern}{Character. Regex pattern to identify airflow channels
+(nasal pressure, thermistor, flow). Default
+\code{"Flow|flow|FLOW|Nasal|Therm|Cannula"}.}
+
+\item{spo2_pattern}{Character. Regex pattern to identify oxygen saturation
+channels. Default \code{"SpO2|SPO2|SaO2|SAO2"}.}
+
+\item{effort_pattern}{Character. Regex pattern to identify respiratory effort
+channels (thoracic and abdominal belts). Default
+\code{"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt"}.}
+
+\item{leg_emg_pattern}{Character. Regex pattern to identify leg (tibialis)
+EMG channels. Default \code{"Leg|LEG|Tib|PLM"}.}
+
+\item{position_pattern}{Character. Regex pattern to identify body position
+channels. Default \code{"Pos|POS"}.}
+
+\item{snore_pattern}{Character. Regex pattern to identify snore channels.
+Default \code{"Snor|SNOR"}.}
+
+\item{pulse_pattern}{Character. Regex pattern to identify pulse or
+plethysmography channels. Default \code{"Pulse|PULSE|Pleth|PLETH"}.}
 }
 \value{
 A list of class \code{mrpheus_psg} with components:
@@ -48,7 +78,8 @@ named list of channel vectors.}
 \item{n_epochs}{Integer. Total number of complete epochs.}
 \item{epoch_s}{Numeric. Epoch duration in seconds.}
 \item{channel_map}{Data frame. Channel label, detected type
-(EEG/EOG/EMG/ECG/RESP/OTHER), sample rate, and \code{bad} flag.}
+(EEG/EOG/EMG/ECG/AIRFLOW/SPO2/EFFORT/LEG_EMG/POSITION/SNORE/PULSE/RESP/OTHER),
+sample rate, and \code{bad} flag.}
 }
 }
 \description{
@@ -56,6 +87,26 @@ Takes an \code{mrpheus_edf} object and segments it into standard epochs,
 performs a channel inventory (classifying signals by type), and flags
 channels that appear flat or likely bad. This is the standard entry point
 before any downstream analyses (spectral, event detection, staging).
+}
+\details{
+A channel gets the first type whose pattern matches its label (matching is
+case sensitive), in this order: \code{SPO2}, \code{EEG}, \code{EOG}, \code{EMG}, \code{ECG}, \code{AIRFLOW},
+\code{EFFORT}, \code{LEG_EMG}, \code{POSITION}, \code{SNORE}, \code{PULSE}, \code{RESP}, and \code{OTHER} when
+none matches.
+
+\code{SPO2} comes first because \code{eeg_pattern} contains \code{"O2"}, which every
+common oximetry label (\code{"SpO2"}, \code{"SaO2"}) contains too; tested after \code{EEG}
+those labels would be typed \code{EEG}. The four older types keep their place
+ahead of the new ones, so a label that matched \code{EEG}, \code{EOG}, \code{EMG} or \code{ECG}
+before still does, with one exception: a label that matches \code{spo2_pattern}.
+In particular a leg EMG label that also matches \code{emg_pattern} (for example
+\code{"EMG Leg"}) stays \code{EMG}; give \code{emg_pattern} a narrower value, for example
+\code{"chin|Chin"}, to have it typed \code{LEG_EMG}.
+
+\code{RESP} is the fallback: a label that matches \code{resp_pattern} but none of the
+patterns above. With the default patterns every label that \code{resp_pattern}
+matches is matched by one of them first, so \code{RESP} is reached only when
+\code{resp_pattern} is changed.
 }
 \examples{
 \dontrun{

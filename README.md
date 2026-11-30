@@ -33,8 +33,8 @@ The name is spelled as *Mrpheus* but carries a silent **m**, pronounced as *Orph
 - 📊 **Spectral analysis** — `compute_band_power()` (δ/θ/α/σ/β/γ per epoch; reproduces YASA's `bandpower()`), `compute_temporal_bandpower()` (sliding-window band power across the full night), `compute_spectrogram()`
 - 🔁 **Sleep event detection** — `compute_spindles()`, `compute_slow_oscillations()`
 - 🛏️ **Automatic AASM staging** — `stage_epochs()`: pre-trained LightGBM model ported from [YASA](https://github.com/raphaelvallat/yasa) (Vallat & Walker, 2021); reproduces YASA's stages epoch for epoch on the Sleep-EDF night used for testing (see `NEWS.md`)
-- 🫁 **Respiratory metrics** — `detect_apneas()`, `compute_ahi()`, `compute_odi()`
-- 💓 **Cardiac rhythm** — `detect_qrs()` (Pan-Tompkins), `compute_hr_signal()`, `compute_hrv_sleep()`, `compute_hrv_freq()` (respiration-locked HF-HRV for neonatal physlog data)
+- 🫁 **Respiratory metrics** — `detect_apneas()`, `compute_ahi()`, `compute_odi()` (`detect_apneas()` and `compute_odi()` are **experimental**: not yet implemented, they warn and return an empty events table and `NA`)
+- 💓 **Cardiac rhythm** — `detect_qrs()` (Pan-Tompkins), `compute_hr_signal()`, `compute_hrv_sleep()` (**experimental**: not yet implemented, it warns and returns `NA`), `compute_hrv_freq()` (respiration-locked HF-HRV for neonatal physlog data)
 - 🏥 **Philips PMU ingestion** — `read_philips_physlog()`: wBTU / wired / custom presets, event markers, scan-window alignment
 - 🔗 **Ecosystem handoffs** — `export_hypnogram()` → `hypnor`; derived metrics → `syncR`
 

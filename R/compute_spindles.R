@@ -124,9 +124,7 @@ compute_spindles <- function(psg,
   epoch_s  <- spe / sr
 
   # the continuous channel signal, and the sample mask of the accepted epochs
-  sig <- unlist(lapply(psg$epochs, function(e) e[[channel]]), use.names = FALSE)
-  if (length(sig) != n_epochs * spe)
-    cli::cli_abort("Channel {.val {channel}} is not present, with {spe} samples, in every epoch.")
+  sig <- .psg_signal(psg, channel)
   keep_epoch <- if (is.null(stages)) rep(TRUE, n_epochs) else seq_len(n_epochs) %in% stages
   mask       <- rep(keep_epoch, each = spe)
 

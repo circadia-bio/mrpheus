@@ -20,6 +20,42 @@
 #'   Default `"Thor|Abdo|Flow|SpO2|airflow"`.
 #' @param flat_threshold Numeric. Variance below this value flags a channel as
 #'   flat/bad. Default `1e-6`.
+#' @param airflow_pattern Character. Regex pattern to identify airflow channels
+#'   (nasal pressure, thermistor, flow). Default
+#'   `"Flow|flow|FLOW|Nasal|Therm|Cannula"`.
+#' @param spo2_pattern Character. Regex pattern to identify oxygen saturation
+#'   channels. Default `"SpO2|SPO2|SaO2|SAO2"`.
+#' @param effort_pattern Character. Regex pattern to identify respiratory effort
+#'   channels (thoracic and abdominal belts). Default
+#'   `"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt"`.
+#' @param leg_emg_pattern Character. Regex pattern to identify leg (tibialis)
+#'   EMG channels. Default `"Leg|LEG|Tib|PLM"`.
+#' @param position_pattern Character. Regex pattern to identify body position
+#'   channels. Default `"Pos|POS"`.
+#' @param snore_pattern Character. Regex pattern to identify snore channels.
+#'   Default `"Snor|SNOR"`.
+#' @param pulse_pattern Character. Regex pattern to identify pulse or
+#'   plethysmography channels. Default `"Pulse|PULSE|Pleth|PLETH"`.
+#'
+#' @details
+#' A channel gets the first type whose pattern matches its label (matching is
+#' case sensitive), in this order: `SPO2`, `EEG`, `EOG`, `EMG`, `ECG`, `AIRFLOW`,
+#' `EFFORT`, `LEG_EMG`, `POSITION`, `SNORE`, `PULSE`, `RESP`, and `OTHER` when
+#' none matches.
+#'
+#' `SPO2` comes first because `eeg_pattern` contains `"O2"`, which every
+#' common oximetry label (`"SpO2"`, `"SaO2"`) contains too; tested after `EEG`
+#' those labels would be typed `EEG`. The four older types keep their place
+#' ahead of the new ones, so a label that matched `EEG`, `EOG`, `EMG` or `ECG`
+#' before still does, with one exception: a label that matches `spo2_pattern`.
+#' In particular a leg EMG label that also matches `emg_pattern` (for example
+#' `"EMG Leg"`) stays `EMG`; give `emg_pattern` a narrower value, for example
+#' `"chin|Chin"`, to have it typed `LEG_EMG`.
+#'
+#' `RESP` is the fallback: a label that matches `resp_pattern` but none of the
+#' patterns above. With the default patterns every label that `resp_pattern`
+#' matches is matched by one of them first, so `RESP` is reached only when
+#' `resp_pattern` is changed.
 #'
 #' @return A list of class `mrpheus_psg` with components:
 #' \describe{
@@ -29,7 +65,8 @@
 #'   \item{n_epochs}{Integer. Total number of complete epochs.}
 #'   \item{epoch_s}{Numeric. Epoch duration in seconds.}
 #'   \item{channel_map}{Data frame. Channel label, detected type
-#'     (EEG/EOG/EMG/ECG/RESP/OTHER), sample rate, and `bad` flag.}
+#'     (EEG/EOG/EMG/ECG/AIRFLOW/SPO2/EFFORT/LEG_EMG/POSITION/SNORE/PULSE/RESP/OTHER),
+#'     sample rate, and `bad` flag.}
 #' }
 #'
 #' @export
@@ -47,17 +84,32 @@ prepare_psg <- function(edf,
                         emg_pattern    = "EMG|chin|Chin",
                         ecg_pattern    = "ECG|EKG",
                         resp_pattern   = "Thor|Abdo|Flow|SpO2|airflow",
-                        flat_threshold = 1e-6) {
+                        flat_threshold = 1e-6,
+                        airflow_pattern  = "Flow|flow|FLOW|Nasal|Therm|Cannula",
+                        spo2_pattern     = "SpO2|SPO2|SaO2|SAO2",
+                        effort_pattern   = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt",
+                        leg_emg_pattern  = "Leg|LEG|Tib|PLM",
+                        position_pattern = "Pos|POS",
+                        snore_pattern    = "Snor|SNOR",
+                        pulse_pattern    = "Pulse|PULSE|Pleth|PLETH") {
   stopifnot(inherits(edf, "mrpheus_edf"))
 
   labels <- edf$channels$label
   type <- dplyr::case_when(
-    grepl(eeg_pattern,  labels, ignore.case = FALSE) ~ "EEG",
-    grepl(eog_pattern,  labels, ignore.case = FALSE) ~ "EOG",
-    grepl(emg_pattern,  labels, ignore.case = FALSE) ~ "EMG",
-    grepl(ecg_pattern,  labels, ignore.case = FALSE) ~ "ECG",
-    grepl(resp_pattern, labels, ignore.case = FALSE) ~ "RESP",
-    TRUE                                              ~ "OTHER"
+    # first: "O2" in eeg_pattern also matches "SpO2", "SaO2" and the like
+    grepl(spo2_pattern,     labels, ignore.case = FALSE) ~ "SPO2",
+    grepl(eeg_pattern,      labels, ignore.case = FALSE) ~ "EEG",
+    grepl(eog_pattern,      labels, ignore.case = FALSE) ~ "EOG",
+    grepl(emg_pattern,      labels, ignore.case = FALSE) ~ "EMG",
+    grepl(ecg_pattern,      labels, ignore.case = FALSE) ~ "ECG",
+    grepl(airflow_pattern,  labels, ignore.case = FALSE) ~ "AIRFLOW",
+    grepl(effort_pattern,   labels, ignore.case = FALSE) ~ "EFFORT",
+    grepl(leg_emg_pattern,  labels, ignore.case = FALSE) ~ "LEG_EMG",
+    grepl(position_pattern, labels, ignore.case = FALSE) ~ "POSITION",
+    grepl(snore_pattern,    labels, ignore.case = FALSE) ~ "SNORE",
+    grepl(pulse_pattern,    labels, ignore.case = FALSE) ~ "PULSE",
+    grepl(resp_pattern,     labels, ignore.case = FALSE) ~ "RESP",
+    TRUE                                                 ~ "OTHER"
   )
 
   bad <- vapply(labels, function(lbl) {
@@ -124,4 +176,16 @@ print.mrpheus_psg <- function(x, ...) {
   ))
   print(x$channel_map, ...)
   invisible(x)
+}
+
+# The continuous signal of one channel, rebuilt by joining its epochs in order
+# (the inverse of the segmentation in prepare_psg()). Stops when the channel is
+# missing from an epoch or the epochs do not hold a whole number of samples.
+.psg_signal <- function(psg, channel) {
+  sr  <- psg$channel_map$sample_rate[psg$channel_map$label == channel]
+  spe <- as.integer(round(psg$epoch_s * sr))
+  sig <- unlist(lapply(psg$epochs, function(e) e[[channel]]), use.names = FALSE)
+  if (length(sig) != length(psg$epochs) * spe)
+    cli::cli_abort("Channel {.val {channel}} is not present, with {spe} samples, in every epoch.")
+  sig
 }

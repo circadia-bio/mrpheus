@@ -18,7 +18,9 @@ detect_apneas(
 \item{psg}{An \code{mrpheus_psg} object from \code{\link[=prepare_psg]{prepare_psg()}}.}
 
 \item{airflow_channel}{Character. Airflow channel label (e.g. nasal pressure
-or thermistor). If \code{NULL} (default), the first RESP channel is used.}
+or thermistor). If \code{NULL} (default), the first non-bad AIRFLOW channel is
+used, or failing that the first non-bad RESP channel. An SPO2 or EFFORT
+channel is never chosen automatically.}
 
 \item{spo2_channel}{Character or \code{NULL}. SpO2 channel for hypopnea scoring.}
 
