@@ -63,6 +63,8 @@ Automatic detection of sleep microstructure events.
   : Detect slow oscillations
 - [`detect_arousals()`](https://mrpheus.circadia-lab.uk/reference/detect_arousals.md)
   : Detect EEG arousals
+- [`detect_plms()`](https://mrpheus.circadia-lab.uk/reference/detect_plms.md)
+  : Detect leg movements and periodic limb movements in sleep
 
 ## Sleep staging
 
@@ -76,8 +78,8 @@ Automatic AASM epoch staging and hypnogram export.
 ## Respiratory
 
 Apnea/hypopnea detection and respiratory indices. Experimental:
-detect_apneas() and compute_odi() are not yet implemented; they warn and
-return an empty events table and NA.
+detect_apneas() and compute_odi() are not yet validated against expert
+scoring.
 
 - [`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md)
   : Detect respiratory events (apneas and hypopneas)
@@ -85,6 +87,8 @@ return an empty events table and NA.
   : Compute Apnea-Hypopnea Index (AHI)
 - [`compute_odi()`](https://mrpheus.circadia-lab.uk/reference/compute_odi.md)
   : Compute Oxygen Desaturation Index (ODI)
+- [`summarise_ahi()`](https://mrpheus.circadia-lab.uk/reference/summarise_ahi.md)
+  : AHI by sleep stage and body position
 
 ## Oximetry
 
@@ -98,7 +102,7 @@ SpO2 statistics per epoch and over the staged sleep of a window.
 ## Cardiac
 
 HRV metrics across sleep stages. Experimental: compute_hrv_sleep() is
-not yet implemented; it warns and returns NA.
+not yet validated.
 
 - [`compute_hrv_sleep()`](https://mrpheus.circadia-lab.uk/reference/compute_hrv_sleep.md)
   : Compute HRV metrics across sleep stages

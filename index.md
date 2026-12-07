@@ -24,9 +24,9 @@ processes multi-modal physiological recordings — polysomnography
 (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG —
 and extracts features across three biological rhythm domains:
 **cardiac** (QRS detection, HRV; HRV by sleep stage is experimental),
-**respiratory** (apnoea detection, respiratory metrics; apnoea detection
-and the oxygen desaturation index are experimental), and **neural**
-(sleep spindles, slow oscillations, automatic AASM sleep staging).
+**respiratory** (apnoea and arousal detection, respiratory metrics; both
+experimental), and **neural** (sleep spindles, slow oscillations,
+automatic AASM sleep staging).
 
 Staged hypnograms and derived metrics pass downstream to `hypnor` and
 `syncR` for cross-modal linking.
@@ -80,6 +80,10 @@ underworld to navigate the unconscious, gives it its spirit.
   [`detect_arousals()`](https://mrpheus.circadia-lab.uk/reference/detect_arousals.md):
   AASM arousals on the continuous EEG, with the arousal index
   (**experimental**: not yet validated against expert scoring)
+- 🦵 **Limb movements** —
+  [`detect_plms()`](https://mrpheus.circadia-lab.uk/reference/detect_plms.md):
+  leg movements and periodic limb movements by the AASM rules, with PLM
+  and PLM-arousal indices (**experimental**: not yet validated)
 - 🛏️ **Automatic AASM staging** —
   [`stage_epochs()`](https://mrpheus.circadia-lab.uk/reference/stage_epochs.md):
   pre-trained LightGBM model ported from
@@ -87,20 +91,21 @@ underworld to navigate the unconscious, gives it its spirit.
   reproduces YASA’s stages epoch for epoch on the Sleep-EDF night used
   for testing (see `NEWS.md`)
 - 🫁 **Respiratory metrics** —
-  [`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md),
+  [`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md)
+  (apneas and hypopneas by the AASM rules, obstructive, central or mixed
+  when an effort channel exists),
   [`compute_ahi()`](https://mrpheus.circadia-lab.uk/reference/compute_ahi.md),
+  [`summarise_ahi()`](https://mrpheus.circadia-lab.uk/reference/summarise_ahi.md)
+  (AHI by stage and position),
   [`compute_odi()`](https://mrpheus.circadia-lab.uk/reference/compute_odi.md)
-  ([`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md)
-  and
-  [`compute_odi()`](https://mrpheus.circadia-lab.uk/reference/compute_odi.md)
-  are **experimental**: not yet implemented, they warn and return an
-  empty events table and `NA`)
+  (**experimental**: not validated against expert scoring)
 - 💓 **Cardiac rhythm** —
   [`detect_qrs()`](https://mrpheus.circadia-lab.uk/reference/detect_qrs.md)
   (Pan-Tompkins),
   [`compute_hr_signal()`](https://mrpheus.circadia-lab.uk/reference/compute_hr_signal.md),
   [`compute_hrv_sleep()`](https://mrpheus.circadia-lab.uk/reference/compute_hrv_sleep.md)
-  (**experimental**: not yet implemented, it warns and returns `NA`),
+  (time and frequency HRV by sleep stage; **experimental**, not
+  validated),
   [`compute_hrv_freq()`](https://mrpheus.circadia-lab.uk/reference/compute_hrv_freq.md)
   (respiration-locked HF-HRV for neonatal physlog data)
 - 🏥 **Philips PMU ingestion** —
@@ -130,6 +135,7 @@ underworld to navigate the unconscious, gives it its spirit.
     │   ├── compute_spectrogram.R       # compute_spectrogram()
     │   ├── compute_spindles.R          # compute_spindles()
     │   ├── detect_arousals.R           # detect_arousals()
+    │   ├── detect_plms.R               # detect_plms()
     │   ├── compute_slow_oscillations.R
     │   ├── compute_hr_signal.R         # compute_hr_signal()
     │   ├── compute_hrv_sleep.R         # compute_hrv_sleep()

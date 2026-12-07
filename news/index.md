@@ -2,6 +2,68 @@
 
 ## mrpheus (development version)
 
+### 🫁 Phase 1 of the PSG metrics roadmap, steps 2 to 4: respiratory events, limb movements, HRV (experimental)
+
+All of these are **experimental and not validated**: they were written
+without expert-scored recordings, their defaults are untested against
+human scoring, and each says so once per session. **Tests for them are
+still to be written**; they were checked only by running them on
+synthetic signals with known events. Apart from the tests that pinned
+the old stubs (removed), the existing suite is unchanged.
+
+- [`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md)
+  is real. It finds apneas (airflow amplitude down at least 90% from
+  baseline for at least 10 s) and hypopneas (down at least 30% for at
+  least 10 s, with a desaturation or an arousal) on the continuous
+  airflow signal. The hypopnea rule is an argument: `"aasm_recommended"`
+  (default; 3% desaturation or an arousal) or `"aasm_acceptable"` (4%
+  desaturation). With an effort channel, apneas are typed obstructive,
+  central or mixed. It takes `arousals` (from
+  [`detect_arousals()`](https://mrpheus.circadia-lab.uk/reference/detect_arousals.md)),
+  `staging` (wake events are dropped) and an SpO2 channel (the first
+  `SPO2` channel by default); every threshold is an argument.
+  `desaturation_threshold` now defaults to `NULL`, meaning 3 for the
+  recommended rule and 4 for the acceptable one, and the events table
+  gains `subtype`, `arousal` and `stage`. An unplugged or saturated
+  sensor reads as an apnea.
+- New
+  [`summarise_ahi()`](https://mrpheus.circadia-lab.uk/reference/summarise_ahi.md)
+  gives the AHI for all sleep, NREM and REM, and, with a body position
+  channel, by position (supine, non-supine, left, right, prone; the
+  position coding is an argument, default the SHHS coding).
+  [`compute_ahi()`](https://mrpheus.circadia-lab.uk/reference/compute_ahi.md)
+  is unchanged.
+- [`compute_odi()`](https://mrpheus.circadia-lab.uk/reference/compute_odi.md)
+  is real, from the SpO2 signal (not from the per-epoch output of
+  [`compute_spo2()`](https://mrpheus.circadia-lab.uk/reference/compute_spo2.md),
+  which is too coarse for desaturations of a few seconds): seconds at
+  least `threshold` points below a rolling baseline, joined and limited
+  to 10 to 180 s. The AASM manual does not define the ODI, so this is
+  the common clinical definition. It returns the ODI with the
+  desaturations as the attribute `"events"`, and takes `staging` to
+  count sleep only.
+- New
+  [`detect_plms()`](https://mrpheus.circadia-lab.uk/reference/detect_plms.md)
+  finds leg movements on the tibialis EMG (8 uV above rest to start,
+  under 2 uV for 0.5 s to end, 0.5 to 10 s long, movements in two legs
+  less than 5 s apart counted once) and scores periodic series (at least
+  four movements, 5 to 90 s between onsets). Movements near respiratory
+  events (`respiratory_events`) and in wake (`staging`) are dropped; the
+  PLM index and the PLM-arousal index (with `arousals`) are per hour of
+  sleep. The criteria are the AASM ones, as arguments.
+- [`compute_hrv_sleep()`](https://mrpheus.circadia-lab.uk/reference/compute_hrv_sleep.md)
+  is real. It takes RR intervals from
+  [`detect_qrs()`](https://mrpheus.circadia-lab.uk/reference/detect_qrs.md),
+  rejects implausible and ectopic-looking intervals, and returns, per
+  sleep stage, mean RR and heart rate, SDNN, RMSSD, pNN50 and LF and HF
+  power with their ratio (Task Force 1996 definitions; frequency-domain
+  values from stretches of one stage of at least 2 minutes, with a
+  cubic-spline interpolation to 4 Hz). New columns `n_beats`,
+  `mean_hr_bpm` and `pnn50_pct`; new arguments `max_rr_change` and
+  `min_segment_s`.
+- The README, `DESCRIPTION` and the pkgdown reference say these are
+  implemented and experimental.
+
 ### ⏰ Phase 1 of the PSG metrics roadmap, step 1: `detect_arousals()` (experimental)
 
 - New
@@ -98,7 +160,7 @@ detector is added.
   takes its default airflow channel from the first non-bad `AIRFLOW`
   channel, else the first non-bad `RESP` channel, and never an `SPO2` or
   `EFFORT` channel. It used to take the first `RESP` channel, which
-  could be oximetry or an effort belt. It is still a stub.
+  could be oximetry or an effort belt.
   [`compute_spo2()`](https://mrpheus.circadia-lab.uk/reference/compute_spo2.md)
   takes its channel explicitly and is unchanged.
 - New
@@ -112,9 +174,10 @@ detector is added.
   [`compute_odi()`](https://mrpheus.circadia-lab.uk/reference/compute_odi.md)
   and
   [`compute_hrv_sleep()`](https://mrpheus.circadia-lab.uk/reference/compute_hrv_sleep.md)
-  are marked experimental in the README, `DESCRIPTION`, the pkgdown
-  reference and home pages, and their help pages: they are stubs, as
-  they were. No behaviour change.
+  were marked experimental in the README, `DESCRIPTION`, the pkgdown
+  reference and home pages, and their help pages, while they were still
+  stubs; they are now implemented (see Phase 1, steps 2 to 4) and stay
+  marked experimental because they are not validated.
 - Fix:
   [`read_edf()`](https://mrpheus.circadia-lab.uk/reference/read_edf.md)
   asked edfReader for `physicalMinimum`, `physicalMaximum` and
@@ -150,8 +213,7 @@ detector is added.
 - Fix:
   [`compute_ahi()`](https://mrpheus.circadia-lab.uk/reference/compute_ahi.md)
   counts only events of type `"apnea"` or `"hypopnea"` (every row if the
-  table has no `type` column). The stub’s output is unchanged, so no
-  result changes today.
+  table has no `type` column).
 - Internal: `.psg_signal()` rebuilds the continuous signal of a channel
   from `psg$epochs`.
   [`compute_spindles()`](https://mrpheus.circadia-lab.uk/reference/compute_spindles.md)

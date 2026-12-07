@@ -30,6 +30,7 @@
 <url><loc>https://mrpheus.circadia-lab.uk/reference/detect_apneas.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/detect_arousals.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/detect_artifacts.html</loc></url>
+<url><loc>https://mrpheus.circadia-lab.uk/reference/detect_plms.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/detect_powerline.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/detect_qrs.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/export_hypnogram.html</loc></url>
@@ -44,6 +45,7 @@
 <url><loc>https://mrpheus.circadia-lab.uk/reference/read_philips_physlog.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/remove_dc.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/stage_epochs.html</loc></url>
+<url><loc>https://mrpheus.circadia-lab.uk/reference/summarise_ahi.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/summarise_spo2.html</loc></url>
 </urlset>
 
