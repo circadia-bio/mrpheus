@@ -200,26 +200,8 @@ test_that("the default airflow channel is AIRFLOW first, then RESP, never SPO2 o
   structure(list(channel_map = cm, epochs = list(), n_epochs = 0L, epoch_s = 30), class = "mrpheus_psg")
 }
 
-test_that("detect_apneas() stops without an AIRFLOW or RESP channel, and stays a stub", {
+test_that("detect_apneas() stops without an AIRFLOW or RESP channel", {
   expect_error(detect_apneas(.apnea_psg(.cm(c("e", "s"), c("EFFORT", "SPO2")))), "No AIRFLOW or RESP")
-  r <- NULL
-  expect_message(r <- detect_apneas(.apnea_psg(.cm(c("f", "s"), c("AIRFLOW", "SPO2")))), "stub")
-  expect_equal(nrow(r$events), 0L)
-  expect_equal(r$summary$n_events, 0L)
-  expect_message(detect_apneas(.apnea_psg(.cm("r", "RESP"))), "stub")
-  # an explicit channel is used as given
-  expect_message(detect_apneas(.apnea_psg(.cm("e", "EFFORT")), airflow_channel = "e"), "stub")
-})
-
-# ── the three experimental functions are still stubs ──────────────────────
-
-test_that("compute_odi() and compute_hrv_sleep() still warn and return NA", {
-  psg <- .apnea_psg(.cm(c("ECG", "SpO2"), c("ECG", "SPO2")))
-  expect_message(o <- compute_odi(psg, "SpO2", tst_hours = 7), "stub")
-  expect_true(is.na(o))
-  expect_message(h <- compute_hrv_sleep(psg), "stub")
-  expect_equal(nrow(h), 1L)
-  expect_true(all(is.na(h[c("mean_rr_ms", "sdnn_ms", "rmssd_ms", "lf_power", "hf_power", "lf_hf_ratio")])))
 })
 
 # ── .psg_signal() ─────────────────────────────────────────────────────────

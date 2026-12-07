@@ -4,7 +4,18 @@
 \alias{compute_odi}
 \title{Compute Oxygen Desaturation Index (ODI)}
 \usage{
-compute_odi(psg, spo2_channel, tst_hours, threshold = 3)
+compute_odi(
+  psg,
+  spo2_channel,
+  tst_hours,
+  threshold = 3,
+  staging = NULL,
+  range = c(50, 100),
+  baseline_s = 120,
+  min_duration_s = 10,
+  max_duration_s = 180,
+  merge_gap_s = 3
+)
 }
 \arguments{
 \item{psg}{An \code{mrpheus_psg} object from \code{\link[=prepare_psg]{prepare_psg()}}.}
@@ -15,14 +26,40 @@ compute_odi(psg, spo2_channel, tst_hours, threshold = 3)
 
 \item{threshold}{Numeric. Desaturation threshold (percentage points).
 Default \code{3}.}
+
+\item{staging}{Tibble from \code{\link[=stage_epochs]{stage_epochs()}} or \code{NULL}.}
+
+\item{range}{Numeric vector of length 2. Valid SpO2 range in percent.
+Default \code{c(50, 100)}.}
+
+\item{baseline_s}{Numeric. Baseline length in seconds. Default \code{120}.}
+
+\item{min_duration_s, max_duration_s}{Numeric. Duration limits in seconds.
+Defaults \code{10} and \code{180}.}
+
+\item{merge_gap_s}{Numeric. Runs closer than this are joined. Default \code{3}.}
 }
 \value{
-Numeric scalar. ODI (desaturations per hour).
+Numeric scalar. ODI (desaturations per hour). The desaturations are
+attached as the attribute \code{"events"}, a tibble with \code{start_s}, \code{end_s},
+\code{duration_s}, \code{nadir} and \code{drop}.
 }
 \description{
-Calculates the ODI (number of >= 3\% SpO2 desaturations per hour of sleep)
-from the SpO2 channel.
+Calculates the ODI, the number of desaturations of at least \code{threshold}
+percentage points per hour of sleep, from the SpO2 signal.
 }
 \details{
-\strong{Experimental.} Not implemented yet: the function warns and returns \code{NA}.
+\strong{Experimental.} The AASM manual does not define the ODI, so the definition
+here is the common clinical one, and its agreement with other scorers has not
+been measured. The SpO2 samples outside \code{range} are dropouts, as in
+\code{\link[=compute_spo2]{compute_spo2()}}; the signal is reduced to one value per second (the
+median of the valid samples), the baseline is the 90th percentile of the valid
+values over the \code{baseline_s} seconds before each second, and a desaturation is a
+run of seconds at least \code{threshold} points below baseline, joined across gaps up
+to \code{merge_gap_s}, that lasts between \code{min_duration_s} and \code{max_duration_s}
+(longer runs are a change of baseline, not an event). With \code{staging}, only
+desaturations that start in a sleep epoch are counted.
+}
+\seealso{
+\code{\link[=compute_spo2]{compute_spo2()}}, \code{\link[=detect_apneas]{detect_apneas()}}
 }

@@ -1,5 +1,45 @@
 ## mrpheus (development version)
 
+### 🫁 Phase 1 of the PSG metrics roadmap, steps 2 to 4: respiratory events, limb movements, HRV (experimental)
+
+All of these are **experimental and not validated**: they were written without expert-scored
+recordings, their defaults are untested against human scoring, and each says so once per session.
+**Tests for them are still to be written**; they were checked only by running them on synthetic
+signals with known events. Apart from the tests that pinned the old stubs (removed), the existing
+suite is unchanged.
+
+* `detect_apneas()` is real. It finds apneas (airflow amplitude down at least 90% from baseline for
+  at least 10 s) and hypopneas (down at least 30% for at least 10 s, with a desaturation or an
+  arousal) on the continuous airflow signal. The hypopnea rule is an argument:
+  `"aasm_recommended"` (default; 3% desaturation or an arousal) or `"aasm_acceptable"` (4%
+  desaturation). With an effort channel, apneas are typed obstructive, central or mixed. It takes
+  `arousals` (from `detect_arousals()`), `staging` (wake events are dropped) and an SpO2 channel
+  (the first `SPO2` channel by default); every threshold is an argument. `desaturation_threshold`
+  now defaults to `NULL`, meaning 3 for the recommended rule and 4 for the acceptable one, and the
+  events table gains `subtype`, `arousal` and `stage`. An unplugged or saturated sensor reads as an
+  apnea.
+* New `summarise_ahi()` gives the AHI for all sleep, NREM and REM, and, with a body position channel,
+  by position (supine, non-supine, left, right, prone; the position coding is an argument, default
+  the SHHS coding). `compute_ahi()` is unchanged.
+* `compute_odi()` is real, from the SpO2 signal (not from the per-epoch output of `compute_spo2()`,
+  which is too coarse for desaturations of a few seconds): seconds at least `threshold` points below
+  a rolling baseline, joined and limited to 10 to 180 s. The AASM manual does not define the ODI, so
+  this is the common clinical definition. It returns the ODI with the desaturations as the attribute
+  `"events"`, and takes `staging` to count sleep only.
+* New `detect_plms()` finds leg movements on the tibialis EMG (8 uV above rest to start, under 2 uV
+  for 0.5 s to end, 0.5 to 10 s long, movements in two legs less than 5 s apart counted once) and
+  scores periodic series (at least four movements, 5 to 90 s between onsets). Movements near
+  respiratory events (`respiratory_events`) and in wake (`staging`) are dropped; the PLM index and the
+  PLM-arousal index (with `arousals`) are per hour of sleep. The criteria are the AASM ones, as
+  arguments.
+* `compute_hrv_sleep()` is real. It takes RR intervals from `detect_qrs()`, rejects implausible and
+  ectopic-looking intervals, and returns, per sleep stage, mean RR and heart rate, SDNN, RMSSD, pNN50
+  and LF and HF power with their ratio (Task Force 1996 definitions; frequency-domain values from
+  stretches of one stage of at least 2 minutes, with a cubic-spline interpolation to 4 Hz). New
+  columns `n_beats`, `mean_hr_bpm` and `pnn50_pct`; new arguments `max_rr_change` and
+  `min_segment_s`.
+* The README, `DESCRIPTION` and the pkgdown reference say these are implemented and experimental.
+
 ### ⏰ Phase 1 of the PSG metrics roadmap, step 1: `detect_arousals()` (experimental)
 
 * New `detect_arousals()` finds EEG arousals on the continuous signal, after the AASM rule: an abrupt
@@ -62,15 +102,16 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
   (as hypnos does) are unaffected by the wider default.
 * `detect_apneas()` takes its default airflow channel from the first non-bad `AIRFLOW` channel,
   else the first non-bad `RESP` channel, and never an `SPO2` or `EFFORT` channel. It used to take
-  the first `RESP` channel, which could be oximetry or an effort belt. It is still a stub.
+  the first `RESP` channel, which could be oximetry or an effort belt.
   `compute_spo2()` takes its channel explicitly and is unchanged.
 * New `read_annotations()`: scored events from an NSRR annotation XML file or from the
   annotations of an EDF+ file, as a tibble with `onset_s`, `duration_s` and `type`. Text is
   returned as the file gives it; NSRR sleep stage events are rows like any other. XML is read
   with base R, so there is no new dependency.
-* `detect_apneas()`, `compute_odi()` and `compute_hrv_sleep()` are marked experimental in the
-  README, `DESCRIPTION`, the pkgdown reference and home pages, and their help pages: they are
-  stubs, as they were. No behaviour change.
+* `detect_apneas()`, `compute_odi()` and `compute_hrv_sleep()` were marked experimental in the
+  README, `DESCRIPTION`, the pkgdown reference and home pages, and their help pages, while they
+  were still stubs; they are now implemented (see Phase 1, steps 2 to 4) and stay marked
+  experimental because they are not validated.
 * Fix: `read_edf()` asked edfReader for `physicalMinimum`, `physicalMaximum` and `prefiltering`,
   which are named `physicalMin`, `physicalMax` and `preFilter`, so `$channels` silently lacked
   `phys_min`, `phys_max` and `prefilter`; they are there now. `$duration_s` was `numeric(0)`
@@ -90,7 +131,7 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
   channel is not in the channel map, instead of failing with "argument is of length zero" or
   "missing value where TRUE/FALSE needed". The detection code is untouched.
 * Fix: `compute_ahi()` counts only events of type `"apnea"` or `"hypopnea"` (every row if the
-  table has no `type` column). The stub's output is unchanged, so no result changes today.
+  table has no `type` column).
 * Internal: `.psg_signal()` rebuilds the continuous signal of a channel from `psg$epochs`.
   `compute_spindles()` and `compute_slow_oscillations()` each had the same lines and now call it;
   their output and their parity tests are unchanged.

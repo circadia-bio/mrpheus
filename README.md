@@ -15,7 +15,7 @@
 
 ## 📖 What is mrpheus?
 
-`mrpheus` is the raw signal layer of the [Circadia Lab](https://github.com/circadia-bio) R ecosystem. It ingests and processes multi-modal physiological recordings — polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG — and extracts features across three biological rhythm domains: **cardiac** (QRS detection, HRV; HRV by sleep stage is experimental), **respiratory** (apnoea detection, respiratory metrics; apnoea detection and the oxygen desaturation index are experimental), and **neural** (sleep spindles, slow oscillations, automatic AASM sleep staging).
+`mrpheus` is the raw signal layer of the [Circadia Lab](https://github.com/circadia-bio) R ecosystem. It ingests and processes multi-modal physiological recordings — polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG — and extracts features across three biological rhythm domains: **cardiac** (QRS detection, HRV; HRV by sleep stage is experimental), **respiratory** (apnoea and arousal detection, respiratory metrics; both experimental), and **neural** (sleep spindles, slow oscillations, automatic AASM sleep staging).
 
 Staged hypnograms and derived metrics pass downstream to `hypnor` and `syncR` for cross-modal linking.
 
@@ -33,9 +33,10 @@ The name is spelled as *Mrpheus* but carries a silent **m**, pronounced as *Orph
 - 📊 **Spectral analysis** — `compute_band_power()` (δ/θ/α/σ/β/γ per epoch; reproduces YASA's `bandpower()`), `compute_temporal_bandpower()` (sliding-window band power across the full night), `compute_spectrogram()`
 - 🔁 **Sleep event detection** — `compute_spindles()`, `compute_slow_oscillations()`
 - ⏰ **Arousals** — `detect_arousals()`: AASM arousals on the continuous EEG, with the arousal index (**experimental**: not yet validated against expert scoring)
+- 🦵 **Limb movements** — `detect_plms()`: leg movements and periodic limb movements by the AASM rules, with PLM and PLM-arousal indices (**experimental**: not yet validated)
 - 🛏️ **Automatic AASM staging** — `stage_epochs()`: pre-trained LightGBM model ported from [YASA](https://github.com/raphaelvallat/yasa) (Vallat & Walker, 2021); reproduces YASA's stages epoch for epoch on the Sleep-EDF night used for testing (see `NEWS.md`)
-- 🫁 **Respiratory metrics** — `detect_apneas()`, `compute_ahi()`, `compute_odi()` (`detect_apneas()` and `compute_odi()` are **experimental**: not yet implemented, they warn and return an empty events table and `NA`)
-- 💓 **Cardiac rhythm** — `detect_qrs()` (Pan-Tompkins), `compute_hr_signal()`, `compute_hrv_sleep()` (**experimental**: not yet implemented, it warns and returns `NA`), `compute_hrv_freq()` (respiration-locked HF-HRV for neonatal physlog data)
+- 🫁 **Respiratory metrics** — `detect_apneas()` (apneas and hypopneas by the AASM rules, obstructive, central or mixed when an effort channel exists), `compute_ahi()`, `summarise_ahi()` (AHI by stage and position), `compute_odi()` (**experimental**: not validated against expert scoring)
+- 💓 **Cardiac rhythm** — `detect_qrs()` (Pan-Tompkins), `compute_hr_signal()`, `compute_hrv_sleep()` (time and frequency HRV by sleep stage; **experimental**, not validated), `compute_hrv_freq()` (respiration-locked HF-HRV for neonatal physlog data)
 - 🏥 **Philips PMU ingestion** — `read_philips_physlog()`: wBTU / wired / custom presets, event markers, scan-window alignment
 - 🔗 **Ecosystem handoffs** — `export_hypnogram()` → `hypnor`; derived metrics → `syncR`
 
@@ -60,6 +61,7 @@ mrpheus/
 │   ├── compute_spectrogram.R       # compute_spectrogram()
 │   ├── compute_spindles.R          # compute_spindles()
 │   ├── detect_arousals.R           # detect_arousals()
+│   ├── detect_plms.R               # detect_plms()
 │   ├── compute_slow_oscillations.R
 │   ├── compute_hr_signal.R         # compute_hr_signal()
 │   ├── compute_hrv_sleep.R         # compute_hrv_sleep()

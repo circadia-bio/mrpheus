@@ -14,9 +14,9 @@ Description: Raw physiological signal analysis for biological rhythms research.
     extraction for multi-modal physiological recordings including
     polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips
     PMU), and EEG. Covers cardiac rhythm (QRS detection, HRV; HRV by sleep
-    stage is experimental), respiratory rhythm (apnoea detection, respiratory
-    indices; apnoea detection and the oxygen desaturation index are
-    experimental), and neural oscillations
+    stage is experimental), respiratory rhythm (apnoea and arousal detection,
+    respiratory indices; experimental), limb movements (periodic limb
+    movements; experimental), and neural oscillations
     (sleep spindles, slow oscillations, automatic AASM sleep staging via a
     pre-trained LightGBM model ported from YASA; Vallat & Walker, 2021).
     Exports staged hypnograms to hypnor and derived metrics to syncR.

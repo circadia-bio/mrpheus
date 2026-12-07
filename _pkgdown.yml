@@ -217,6 +217,7 @@ reference:
       - compute_spindles
       - compute_slow_oscillations
       - detect_arousals
+      - detect_plms
 
   - title: "Sleep staging"
     desc: "Automatic AASM epoch staging and hypnogram export."
@@ -225,11 +226,12 @@ reference:
       - export_hypnogram
 
   - title: "Respiratory"
-    desc: "Apnea/hypopnea detection and respiratory indices. Experimental: detect_apneas() and compute_odi() are not yet implemented; they warn and return an empty events table and NA."
+    desc: "Apnea/hypopnea detection and respiratory indices. Experimental: detect_apneas() and compute_odi() are not yet validated against expert scoring."
     contents:
       - detect_apneas
       - compute_ahi
       - compute_odi
+      - summarise_ahi
 
   - title: "Oximetry"
     desc: "SpO2 statistics per epoch and over the staged sleep of a window."
@@ -238,7 +240,7 @@ reference:
       - summarise_spo2
 
   - title: "Cardiac"
-    desc: "HRV metrics across sleep stages. Experimental: compute_hrv_sleep() is not yet implemented; it warns and returns NA."
+    desc: "HRV metrics across sleep stages. Experimental: compute_hrv_sleep() is not yet validated."
     contents:
       - compute_hrv_sleep
 
