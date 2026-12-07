@@ -216,6 +216,7 @@ reference:
     contents:
       - compute_spindles
       - compute_slow_oscillations
+      - detect_arousals
 
   - title: "Sleep staging"
     desc: "Automatic AASM epoch staging and hypnogram export."

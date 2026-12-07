@@ -32,6 +32,7 @@ The name is spelled as *Mrpheus* but carries a silent **m**, pronounced as *Orph
 - 🚫 **Artefact detection** — `detect_artifacts()`: amplitude and muscle contamination flagging
 - 📊 **Spectral analysis** — `compute_band_power()` (δ/θ/α/σ/β/γ per epoch; reproduces YASA's `bandpower()`), `compute_temporal_bandpower()` (sliding-window band power across the full night), `compute_spectrogram()`
 - 🔁 **Sleep event detection** — `compute_spindles()`, `compute_slow_oscillations()`
+- ⏰ **Arousals** — `detect_arousals()`: AASM arousals on the continuous EEG, with the arousal index (**experimental**: not yet validated against expert scoring)
 - 🛏️ **Automatic AASM staging** — `stage_epochs()`: pre-trained LightGBM model ported from [YASA](https://github.com/raphaelvallat/yasa) (Vallat & Walker, 2021); reproduces YASA's stages epoch for epoch on the Sleep-EDF night used for testing (see `NEWS.md`)
 - 🫁 **Respiratory metrics** — `detect_apneas()`, `compute_ahi()`, `compute_odi()` (`detect_apneas()` and `compute_odi()` are **experimental**: not yet implemented, they warn and return an empty events table and `NA`)
 - 💓 **Cardiac rhythm** — `detect_qrs()` (Pan-Tompkins), `compute_hr_signal()`, `compute_hrv_sleep()` (**experimental**: not yet implemented, it warns and returns `NA`), `compute_hrv_freq()` (respiration-locked HF-HRV for neonatal physlog data)
@@ -58,6 +59,7 @@ mrpheus/
 │   ├── compute_temporal_bandpower.R# compute_temporal_bandpower()
 │   ├── compute_spectrogram.R       # compute_spectrogram()
 │   ├── compute_spindles.R          # compute_spindles()
+│   ├── detect_arousals.R           # detect_arousals()
 │   ├── compute_slow_oscillations.R
 │   ├── compute_hr_signal.R         # compute_hr_signal()
 │   ├── compute_hrv_sleep.R         # compute_hrv_sleep()

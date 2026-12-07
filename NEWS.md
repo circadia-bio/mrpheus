@@ -1,5 +1,23 @@
 ## mrpheus (development version)
 
+### ⏰ Phase 1 of the PSG metrics roadmap, step 1: `detect_arousals()` (experimental)
+
+* New `detect_arousals()` finds EEG arousals on the continuous signal, after the AASM rule: an abrupt
+  shift of EEG frequency in the alpha, theta and/or above-16 Hz range but not spindles, lasting at
+  least 3 s, after at least 10 s of stable sleep; in REM, with a concurrent rise of submental EMG
+  lasting at least 1 s. It returns an events table, the arousal index per hour of sleep, and the
+  index by stage. Every threshold is an argument (`min_duration_s`, `max_duration_s`,
+  `preceding_sleep_s`, `ratio_threshold`, `fast_bands`, `emg_ratio_threshold`, `emg_min_s` and the
+  others), and a call with the default `fast_bands` leaves out the spindle range (11 to 16 Hz).
+* **Experimental, not validated.** It was written without expert-scored recordings, so its
+  defaults are untested against human scoring and its agreement with them has not been measured; the
+  help page says so and the function says so once per session. Not implemented: the AASM version 3
+  recommendation to score arousals just before a transition to wake, and the exclusion of
+  artefacts, K-complexes and delta waves. Event boundaries are accurate to about half a second.
+* Tests: `test-detect_arousals.R` uses synthetic recordings with bursts of known length, spindle
+  bursts that must not count, and EMG bursts for the REM rule; each rule put back out one at a time
+  makes a test fail.
+
 ### 🧭 Phase 0 of the PSG metrics roadmap: channel types, event annotations, experimental labels
 
 Groundwork for respiratory, arousal and limb-movement metrics. No detector is added.
