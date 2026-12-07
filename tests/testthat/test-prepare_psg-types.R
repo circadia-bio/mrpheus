@@ -82,7 +82,7 @@ test_that("labels from the public NSRR montage tables are typed", {
     "Therm" = "AIRFLOW", "Pos" = "POSITION", "Pleth" = "PULSE", "OxStatus" = "OTHER", "SpO2" = "SPO2",
     "HR" = "PULSE", "DHR" = "PULSE",
     # CHAT
-    "SUM" = "EFFORT", "ECG1" = "ECG", "Lchin" = "EMG", "Cchin" = "EMG",
+    "SUM" = "EFFORT", "ECG1" = "ECG", "Lchin" = "EMG", "Cchin" = "EMG", "E1" = "EOG", "E2" = "EOG",
     # Wisconsin Sleep Cohort (lower case)
     "spo2" = "SPO2", "thorax" = "EFFORT", "position" = "POSITION", "snore" = "SNORE", "flow" = "AIRFLOW",
     "nas_pres" = "AIRFLOW", "lleg_r" = "LEG_EMG", "cchin_l" = "EMG", "sum" = "EFFORT",
@@ -127,6 +127,12 @@ test_that("a leg EMG label that also contains EMG is LEG_EMG, a chin EMG stays E
 test_that("the older types keep their place ahead of AIRFLOW and the other new ones", {
   expect_equal(unname(.types("ECG Pulse")), "ECG")
   expect_equal(unname(.types("EEG Flow")), "EEG")
+})
+
+test_that("the AASM EOG names E1 and E2 are EOG as whole words only", {
+  expect_equal(unname(.types(c("E1", "E2", "E1:M2", "E2-M1", "E1_M2", "EOG1", "ROC", "LOC"))), rep("EOG", 8))
+  expect_equal(unname(.types(c("AE1", "E10", "E12", "SE2", "E1x"))), rep("OTHER", 5))
+  expect_equal(unname(.types("EEG E1")), "EEG")                  # EEG is tested first
 })
 
 test_that("10-20 electrode names are EEG, reference electrodes are not", {

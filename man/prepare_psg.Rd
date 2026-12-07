@@ -9,7 +9,7 @@ prepare_psg(
   epoch_s = 30,
   eeg_pattern =
     "EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz|Fp1|Fp2|Fz|Cz|P3|P4|F7|F8|T3|T4|T5|T6|T7|T8|P7|P8",
-  eog_pattern = "EOG|ROC|LOC",
+  eog_pattern = "EOG|ROC|LOC|(^|[^A-Za-z0-9])E[12]($|[^A-Za-z0-9])",
   emg_pattern = "EMG|chin|Chin",
   ecg_pattern = "ECG|EKG",
   resp_pattern = "Thor|Abdo|Flow|SpO2|airflow",
@@ -34,8 +34,10 @@ AASM epoch).}
 \code{"EEG"} or a 10-20 electrode name; reference electrodes such as \code{A1} and \code{A2}
 are not matched). Default \code{"EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz|Fp1|Fp2|Fz|Cz|P3|P4|F7|F8|T3|T4|T5|T6|T7|T8|P7|P8"}.}
 
-\item{eog_pattern}{Character. Regex pattern to identify EOG channels.
-Default \code{"EOG|ROC|LOC"}.}
+\item{eog_pattern}{Character. Regex pattern to identify EOG channels (the
+label \code{"EOG"}, \code{"ROC"} or \code{"LOC"}, or the AASM names \code{E1} and \code{E2} as whole
+words, so \code{"E1:M2"} matches and \code{"AE1"} does not). Default
+\code{"EOG|ROC|LOC|(^|[^A-Za-z0-9])E[12]($|[^A-Za-z0-9])"}.}
 
 \item{emg_pattern}{Character. Regex pattern to identify EMG channels.
 Default \code{"EMG|chin|Chin"}.}

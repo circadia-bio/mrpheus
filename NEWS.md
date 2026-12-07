@@ -22,7 +22,7 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
   labels are typed `SPO2`. A recording with an oximetry channel no longer has it in the default
   EEG channels of `compute_band_power()`, `detect_artifacts()`, `correct_eog_*()`,
   `preprocess_psg()` and `stage_epochs()`.
-* Three more changes to existing types, all in `prepare_psg()`:
+* Four more changes to existing types, all in `prepare_psg()`:
   * `LEG_EMG` is tested before `EMG`, so a leg EMG label that also contains `"EMG"` (for example
     `"EMG Leg"`) is typed `LEG_EMG`. `stage_epochs()` takes the first non-bad `EMG` channel as the
     chin EMG, so it no longer picks a leg channel listed before the chin channel. A chin EMG
@@ -34,6 +34,10 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
     as `A1` and `A2` stay `OTHER`.
   * `airflow_pattern` also matches `nasal` and `NASAL`, so a label such as Sleep-EDF's
     `"Resp oro-nasal"` is `AIRFLOW`; it was `OTHER`.
+  * `eog_pattern` also matches the AASM names `E1` and `E2` as whole words (`"E1:M2"`, `"E2"`;
+    not `"AE1"` or `"E10"`), which were `OTHER`. Recordings that name their EOG channels this way
+    (the CHAT and WSC montages do) now have an EOG channel, so `stage_epochs()` uses the EEG and
+    EOG model for them by default, and `preprocess_psg()` band-passes those channels as EOG.
 
   Apart from these and the `SPO2` change, a label that matches none of the new patterns is typed
   exactly as before. Calls that pass their own `eeg_pattern`, `eog_pattern` and `emg_pattern`

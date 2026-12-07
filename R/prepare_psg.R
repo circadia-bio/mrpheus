@@ -11,8 +11,10 @@
 #' @param eeg_pattern Character. Regex pattern to identify EEG channels (the label
 #'   `"EEG"` or a 10-20 electrode name; reference electrodes such as `A1` and `A2`
 #'   are not matched). Default `"EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz|Fp1|Fp2|Fz|Cz|P3|P4|F7|F8|T3|T4|T5|T6|T7|T8|P7|P8"`.
-#' @param eog_pattern Character. Regex pattern to identify EOG channels.
-#'   Default `"EOG|ROC|LOC"`.
+#' @param eog_pattern Character. Regex pattern to identify EOG channels (the
+#'   label `"EOG"`, `"ROC"` or `"LOC"`, or the AASM names `E1` and `E2` as whole
+#'   words, so `"E1:M2"` matches and `"AE1"` does not). Default
+#'   `"EOG|ROC|LOC|(^|[^A-Za-z0-9])E[12]($|[^A-Za-z0-9])"`.
 #' @param emg_pattern Character. Regex pattern to identify EMG channels.
 #'   Default `"EMG|chin|Chin"`.
 #' @param ecg_pattern Character. Regex pattern to identify ECG/EKG channels.
@@ -96,7 +98,7 @@
 prepare_psg <- function(edf,
                         epoch_s        = 30,
                         eeg_pattern    = "EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz|Fp1|Fp2|Fz|Cz|P3|P4|F7|F8|T3|T4|T5|T6|T7|T8|P7|P8",
-                        eog_pattern    = "EOG|ROC|LOC",
+                        eog_pattern    = "EOG|ROC|LOC|(^|[^A-Za-z0-9])E[12]($|[^A-Za-z0-9])",
                         emg_pattern    = "EMG|chin|Chin",
                         ecg_pattern    = "ECG|EKG",
                         resp_pattern   = "Thor|Abdo|Flow|SpO2|airflow",
