@@ -45,8 +45,8 @@ A list of class `mrpheus_edf` with components:
 
 - channels:
 
-  Data frame. Channel-level metadata: label, sample rate, physical
-  min/max, digital min/max, transducer type, prefiltering.
+  Data frame. Channel-level metadata: `label`, `sample_rate`,
+  `phys_min`, `phys_max`, `transducer` and `prefilter`.
 
 - duration_s:
 

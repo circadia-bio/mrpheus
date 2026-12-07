@@ -23,9 +23,10 @@ Lab](https://github.com/circadia-bio) R ecosystem. It ingests and
 processes multi-modal physiological recordings — polysomnography
 (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG —
 and extracts features across three biological rhythm domains:
-**cardiac** (QRS detection, HRV), **respiratory** (apnoea detection,
-respiratory metrics), and **neural** (sleep spindles, slow oscillations,
-automatic AASM sleep staging).
+**cardiac** (QRS detection, HRV; HRV by sleep stage is experimental),
+**respiratory** (apnoea detection, respiratory metrics; apnoea detection
+and the oxygen desaturation index are experimental), and **neural**
+(sleep spindles, slow oscillations, automatic AASM sleep staging).
 
 Staged hypnograms and derived metrics pass downstream to `hypnor` and
 `syncR` for cross-modal linking.
@@ -42,7 +43,11 @@ underworld to navigate the unconscious, gives it its spirit.
 - 📂 **EDF/EDF+ ingestion** —
   [`read_edf()`](https://mrpheus.circadia-lab.uk/reference/read_edf.md),
   [`prepare_psg()`](https://mrpheus.circadia-lab.uk/reference/prepare_psg.md):
-  channel inventory, epoch segmentation, bad-channel flagging
+  channel inventory and typing (EEG, EOG, EMG, ECG, airflow, SpO2,
+  effort, leg EMG, position, snore, pulse), epoch segmentation,
+  bad-channel flagging;
+  [`read_annotations()`](https://mrpheus.circadia-lab.uk/reference/read_annotations.md):
+  scored events from NSRR XML or EDF+ annotations
 - 🧹 **Preprocessing pipeline** —
   [`preprocess_psg()`](https://mrpheus.circadia-lab.uk/reference/preprocess_psg.md):
   channel renaming, DC removal, powerline notch (50/60 Hz + harmonics),
@@ -71,6 +76,10 @@ underworld to navigate the unconscious, gives it its spirit.
 - 🔁 **Sleep event detection** —
   [`compute_spindles()`](https://mrpheus.circadia-lab.uk/reference/compute_spindles.md),
   [`compute_slow_oscillations()`](https://mrpheus.circadia-lab.uk/reference/compute_slow_oscillations.md)
+- ⏰ **Arousals** —
+  [`detect_arousals()`](https://mrpheus.circadia-lab.uk/reference/detect_arousals.md):
+  AASM arousals on the continuous EEG, with the arousal index
+  (**experimental**: not yet validated against expert scoring)
 - 🛏️ **Automatic AASM staging** —
   [`stage_epochs()`](https://mrpheus.circadia-lab.uk/reference/stage_epochs.md):
   pre-trained LightGBM model ported from
@@ -110,6 +119,7 @@ underworld to navigate the unconscious, gives it its spirit.
     │   ├── mrpheus-package.R           # package doc + palette_orpheus
     │   ├── read_edf.R                  # read_edf(), print.mrpheus_edf
     │   ├── prepare_psg.R               # prepare_psg(), print.mrpheus_psg
+    │   ├── read_annotations.R          # read_annotations()
     │   ├── signal_filters.R            # remove_dc(), detect_powerline(),
     │   │                               #   notch_filter(), bandpass_filter()
     │   ├── preprocess_psg.R            # preprocess_psg()
@@ -119,6 +129,7 @@ underworld to navigate the unconscious, gives it its spirit.
     │   ├── compute_temporal_bandpower.R# compute_temporal_bandpower()
     │   ├── compute_spectrogram.R       # compute_spectrogram()
     │   ├── compute_spindles.R          # compute_spindles()
+    │   ├── detect_arousals.R           # detect_arousals()
     │   ├── compute_slow_oscillations.R
     │   ├── compute_hr_signal.R         # compute_hr_signal()
     │   ├── compute_hrv_sleep.R         # compute_hrv_sleep()

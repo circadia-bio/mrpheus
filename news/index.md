@@ -2,6 +2,32 @@
 
 ## mrpheus (development version)
 
+### ⏰ Phase 1 of the PSG metrics roadmap, step 1: `detect_arousals()` (experimental)
+
+- New
+  [`detect_arousals()`](https://mrpheus.circadia-lab.uk/reference/detect_arousals.md)
+  finds EEG arousals on the continuous signal, after the AASM rule: an
+  abrupt shift of EEG frequency in the alpha, theta and/or above-16 Hz
+  range but not spindles, lasting at least 3 s, after at least 10 s of
+  stable sleep; in REM, with a concurrent rise of submental EMG lasting
+  at least 1 s. It returns an events table, the arousal index per hour
+  of sleep, and the index by stage. Every threshold is an argument
+  (`min_duration_s`, `max_duration_s`, `preceding_sleep_s`,
+  `ratio_threshold`, `fast_bands`, `emg_ratio_threshold`, `emg_min_s`
+  and the others), and a call with the default `fast_bands` leaves out
+  the spindle range (11 to 16 Hz).
+- **Experimental, not validated.** It was written without expert-scored
+  recordings, so its defaults are untested against human scoring and its
+  agreement with them has not been measured; the help page says so and
+  the function says so once per session. Not implemented: the AASM
+  version 3 recommendation to score arousals just before a transition to
+  wake, and the exclusion of artefacts, K-complexes and delta waves.
+  Event boundaries are accurate to about half a second.
+- Tests: `test-detect_arousals.R` uses synthetic recordings with bursts
+  of known length, spindle bursts that must not count, and EMG bursts
+  for the REM rule; each rule put back out one at a time makes a test
+  fail.
+
 ### 🧭 Phase 0 of the PSG metrics roadmap: channel types, event annotations, experimental labels
 
 Groundwork for respiratory, arousal and limb-movement metrics. No
@@ -13,25 +39,61 @@ detector is added.
   argument (`airflow_pattern`, `spo2_pattern`, `effort_pattern`,
   `leg_emg_pattern`, `position_pattern`, `snore_pattern`,
   `pulse_pattern`; they follow `flat_threshold`, so positional calls are
-  unaffected). `RESP` stays as the fallback for a label that only
-  `resp_pattern` matches; with the default patterns that cannot happen,
-  because every label the default `resp_pattern` matches now has a more
-  specific type.
+  unaffected). The defaults also match spellings from public datasets
+  (checked against the montage tables of SHHS, MESA, CHAT and WSC, not
+  against real files): `"New Air"`, `"NEW AIR"`, `"NEWAIR"`, `"New A/F"`
+  and `"nas_pres"` (airflow); `"H.R."`, `"HR"` and `"DHR"` (heart rate,
+  `PULSE`; `HR` only as a whole word); `"RIP"`, `"SUM"` and `"sum"` in a
+  label (signals derived from the respiratory belts, `EFFORT`); the
+  lower-case `"spo2"`, `"thorax"`, `"position"`, `"snore"` and
+  `"lleg_r"`; and `"Sound"` or `"SOUND"` (microphone channels, `SNORE`).
+  `RESP` stays as the fallback for a label that only `resp_pattern`
+  matches; with the default patterns that cannot happen, because every
+  label the default `resp_pattern` matches now has a more specific type.
 - **`SpO2` was typed EEG, not RESP.** `eeg_pattern` contains `"O2"`,
   which `"SpO2"`, `"SaO2"` and `"SPO2"` contain too, and EEG was tested
-  first. `SPO2` is now tested first, so these labels are typed `SPO2`.
-  This is the one change to existing types: a recording with an oximetry
-  channel no longer has it in the default EEG channels of
+  first. `SPO2` is now tested first, so these labels are typed `SPO2`. A
+  recording with an oximetry channel no longer has it in the default EEG
+  channels of
   [`compute_band_power()`](https://mrpheus.circadia-lab.uk/reference/compute_band_power.md),
   [`detect_artifacts()`](https://mrpheus.circadia-lab.uk/reference/detect_artifacts.md),
   `correct_eog_*()`,
   [`preprocess_psg()`](https://mrpheus.circadia-lab.uk/reference/preprocess_psg.md)
   and
   [`stage_epochs()`](https://mrpheus.circadia-lab.uk/reference/stage_epochs.md).
-  Every label that matches none of the new patterns is typed exactly as
-  before, and `EEG`, `EOG`, `EMG` and `ECG` keep their place ahead of
-  the other new types, so a label such as `"EMG Leg"` stays `EMG`
-  (narrow `emg_pattern` to type it `LEG_EMG`).
+- Four more changes to existing types, all in
+  [`prepare_psg()`](https://mrpheus.circadia-lab.uk/reference/prepare_psg.md):
+  - `LEG_EMG` is tested before `EMG`, so a leg EMG label that also
+    contains `"EMG"` (for example `"EMG Leg"`) is typed `LEG_EMG`.
+    [`stage_epochs()`](https://mrpheus.circadia-lab.uk/reference/stage_epochs.md)
+    takes the first non-bad `EMG` channel as the chin EMG, so it no
+    longer picks a leg channel listed before the chin channel. A chin
+    EMG label containing `"Leg"`, `"LEG"`, `"Tib"` or `"PLM"` needs a
+    changed `leg_emg_pattern`.
+  - `eeg_pattern` also matches `Fp1`, `Fp2`, `Fz`, `Cz`, `P3`, `P4`,
+    `F7`, `F8`, `T3` to `T8`, `P7` and `P8`, which were typed `OTHER`.
+    These channels now join the default EEG channels of the functions
+    above,
+    [`preprocess_psg()`](https://mrpheus.circadia-lab.uk/reference/preprocess_psg.md)
+    band-passes them as EEG, and
+    [`stage_epochs()`](https://mrpheus.circadia-lab.uk/reference/stage_epochs.md)
+    takes the first EEG channel in the file, which can now be one of
+    them. Reference electrodes such as `A1` and `A2` stay `OTHER`.
+  - `airflow_pattern` also matches `nasal` and `NASAL`, so a label such
+    as Sleep-EDF’s `"Resp oro-nasal"` is `AIRFLOW`; it was `OTHER`.
+  - `eog_pattern` also matches the AASM names `E1` and `E2` as whole
+    words (`"E1:M2"`, `"E2"`; not `"AE1"` or `"E10"`), which were
+    `OTHER`. Recordings that name their EOG channels this way (the CHAT
+    and WSC montages do) now have an EOG channel, so
+    [`stage_epochs()`](https://mrpheus.circadia-lab.uk/reference/stage_epochs.md)
+    uses the EEG and EOG model for them by default, and
+    [`preprocess_psg()`](https://mrpheus.circadia-lab.uk/reference/preprocess_psg.md)
+    band-passes those channels as EOG.
+
+  Apart from these and the `SPO2` change, a label that matches none of
+  the new patterns is typed exactly as before. Calls that pass their own
+  `eeg_pattern`, `eog_pattern` and `emg_pattern` (as hypnos does) are
+  unaffected by the wider default.
 - [`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md)
   takes its default airflow channel from the first non-bad `AIRFLOW`
   channel, else the first non-bad `RESP` channel, and never an `SPO2` or
@@ -50,8 +112,46 @@ detector is added.
   [`compute_odi()`](https://mrpheus.circadia-lab.uk/reference/compute_odi.md)
   and
   [`compute_hrv_sleep()`](https://mrpheus.circadia-lab.uk/reference/compute_hrv_sleep.md)
-  are marked experimental in the README, `DESCRIPTION` and the pkgdown
-  reference page: they are stubs, as they were. No behaviour change.
+  are marked experimental in the README, `DESCRIPTION`, the pkgdown
+  reference and home pages, and their help pages: they are stubs, as
+  they were. No behaviour change.
+- Fix:
+  [`read_edf()`](https://mrpheus.circadia-lab.uk/reference/read_edf.md)
+  asked edfReader for `physicalMinimum`, `physicalMaximum` and
+  `prefiltering`, which are named `physicalMin`, `physicalMax` and
+  `preFilter`, so `$channels` silently lacked `phys_min`, `phys_max` and
+  `prefilter`; they are there now. `$duration_s` was `numeric(0)`
+  because it used `hdr$nrOfRecords`, which does not exist; it is now
+  `hdr$nRecords * hdr$recordDuration`. The `$channels` documentation
+  lists the columns it has (it also named digital min and max, which
+  were never there).
+- [`read_annotations()`](https://mrpheus.circadia-lab.uk/reference/read_annotations.md)
+  and
+  [`read_edf()`](https://mrpheus.circadia-lab.uk/reference/read_edf.md)
+  say so when a file is empty or has an EDF header they cannot read (and
+  [`read_annotations()`](https://mrpheus.circadia-lab.uk/reference/read_annotations.md)
+  when an XML file is not XML), instead of failing inside edfReader with
+  a message such as “missing value where TRUE/FALSE needed”.
+- Fix:
+  [`prepare_psg()`](https://mrpheus.circadia-lab.uk/reference/prepare_psg.md)
+  cut each epoch with `epoch_s * rate` samples unrounded, which keeps
+  `floor(epoch_s * rate)` of them: a rate with a rounding error such as
+  9.999999999999998 Hz lost a sample per epoch (299 instead of 300), and
+  a rate giving 4.6 samples per epoch gave 4 where the detectors
+  expect 5. It now uses `round(epoch_s * rate)` samples, as the
+  detectors do, for the epoch count and for every channel. Recordings
+  whose epochs hold a whole number of samples are unchanged.
+- Fix:
+  [`compute_spindles()`](https://mrpheus.circadia-lab.uk/reference/compute_spindles.md),
+  [`compute_slow_oscillations()`](https://mrpheus.circadia-lab.uk/reference/compute_slow_oscillations.md)
+  and the signal helper say that a channel is not in the channel map,
+  instead of failing with “argument is of length zero” or “missing value
+  where TRUE/FALSE needed”. The detection code is untouched.
+- Fix:
+  [`compute_ahi()`](https://mrpheus.circadia-lab.uk/reference/compute_ahi.md)
+  counts only events of type `"apnea"` or `"hypopnea"` (every row if the
+  table has no `type` column). The stub’s output is unchanged, so no
+  result changes today.
 - Internal: `.psg_signal()` rebuilds the continuous signal of a channel
   from `psg$epochs`.
   [`compute_spindles()`](https://mrpheus.circadia-lab.uk/reference/compute_spindles.md)
@@ -59,12 +159,21 @@ detector is added.
   [`compute_slow_oscillations()`](https://mrpheus.circadia-lab.uk/reference/compute_slow_oscillations.md)
   each had the same lines and now call it; their output and their parity
   tests are unchanged.
+- Documentation:
+  [`?prepare_psg`](https://mrpheus.circadia-lab.uk/reference/prepare_psg.md)
+  describes the order of the rules and how to check and override the
+  types; the getting-started vignette lists the types and shows the new
+  patterns; the printed channel table in the sleep-staging vignette
+  showed `Resp oro-nasal` as `RESP`, which no default gave; it now shows
+  `AIRFLOW`, which the new default does.
 - Tests: `test-prepare_psg-types.R` (old labels typed as before, each
   new type, the order of the rules, the pattern arguments, the airflow
-  default, the three stubs, `.psg_signal()`) and
-  `test-read_annotations.R` (synthetic NSRR XML in both layouts and a
-  synthetic EDF+ file). Putting each new rule back out one at a time
-  makes a test fail. All fixtures are synthetic.
+  default, the three stubs, `.psg_signal()`), `test-read_annotations.R`
+  (synthetic NSRR XML in both layouts, a synthetic EDF+ file, and the
+  error messages), `test-read_edf.R` (channel table, duration and error
+  messages) and `test-compute_ahi.R`; a shared writer for tiny EDF+
+  files is in `helper-edfplus.R`. Putting each new rule back out one at
+  a time makes a test fail. All fixtures are synthetic.
 
 ### 🫁 New functions: `compute_spo2()` and `summarise_spo2()`
 

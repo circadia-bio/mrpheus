@@ -150,7 +150,9 @@
 
 
 <dl><dt id="arg-events">events<a class="anchor" aria-label="anchor" href="#arg-events"></a></dt>
-<dd><p>Output of <code><a href="detect_apneas.html">detect_apneas()</a></code>.</p></dd>
+<dd><p>Output of <code><a href="detect_apneas.html">detect_apneas()</a></code>. Only events whose <code>type</code>
+is <code>"apnea"</code> or <code>"hypopnea"</code> are counted; if the events table has no <code>type</code>
+column, every row is.</p></dd>
 
 
 <dt id="arg-tst-hours">tst_hours<a class="anchor" aria-label="anchor" href="#arg-tst-hours"></a></dt>
@@ -159,7 +161,7 @@
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Numeric scalar. AHI (events per hour).</p>
+    <p>Numeric scalar. AHI (apneas and hypopneas per hour).</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

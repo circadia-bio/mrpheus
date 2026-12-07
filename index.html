@@ -17,9 +17,9 @@
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="mrpheus — Physiological signal analysis for biological rhythms research">
-<meta name="description" content="Raw physiological signal analysis for biological rhythms research. Ingestion and feature extraction for polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG. Covers cardiac rhythm (QRS detection, HRV), respiratory rhythm (apnoea detection), and neural oscillations (spindles, slow oscillations, automatic AASM sleep staging). Part of the Circadia Lab R ecosystem at Northumbria University.
+<meta name="description" content="Raw physiological signal analysis for biological rhythms research. Ingestion and feature extraction for polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG. Covers cardiac rhythm (QRS detection, HRV; HRV by sleep stage is experimental), respiratory rhythm (apnoea detection, experimental), and neural oscillations (spindles, slow oscillations, automatic AASM sleep staging). Part of the Circadia Lab R ecosystem at Northumbria University.
 ">
-<meta property="og:description" content="Raw physiological signal analysis for biological rhythms research. Ingestion and feature extraction for polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG. Covers cardiac rhythm (QRS detection, HRV), respiratory rhythm (apnoea detection), and neural oscillations (spindles, slow oscillations, automatic AASM sleep staging). Part of the Circadia Lab R ecosystem at Northumbria University.
+<meta property="og:description" content="Raw physiological signal analysis for biological rhythms research. Ingestion and feature extraction for polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG. Covers cardiac rhythm (QRS detection, HRV; HRV by sleep stage is experimental), respiratory rhythm (apnoea detection, experimental), and neural oscillations (spindles, slow oscillations, automatic AASM sleep staging). Part of the Circadia Lab R ecosystem at Northumbria University.
 ">
 <meta property="og:image" content="https://mrpheus.circadia-lab.uk/logo.svg">
 <meta property="og:image" content="https://mrpheus.circadia-lab.uk/logo.png">
@@ -184,7 +184,7 @@
 <div class="section level2">
 <h2 id="open_book-what-is-mrpheus">📖 What is mrpheus?<a class="anchor" aria-label="anchor" href="#open_book-what-is-mrpheus"></a>
 </h2>
-<p><code>mrpheus</code> is the raw signal layer of the <a href="https://github.com/circadia-bio" class="external-link">Circadia Lab</a> R ecosystem. It ingests and processes multi-modal physiological recordings — polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG — and extracts features across three biological rhythm domains: <strong>cardiac</strong> (QRS detection, HRV), <strong>respiratory</strong> (apnoea detection, respiratory metrics), and <strong>neural</strong> (sleep spindles, slow oscillations, automatic AASM sleep staging).</p>
+<p><code>mrpheus</code> is the raw signal layer of the <a href="https://github.com/circadia-bio" class="external-link">Circadia Lab</a> R ecosystem. It ingests and processes multi-modal physiological recordings — polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG — and extracts features across three biological rhythm domains: <strong>cardiac</strong> (QRS detection, HRV; HRV by sleep stage is experimental), <strong>respiratory</strong> (apnoea detection, respiratory metrics; apnoea detection and the oxygen desaturation index are experimental), and <strong>neural</strong> (sleep spindles, slow oscillations, automatic AASM sleep staging).</p>
 <p>Staged hypnograms and derived metrics pass downstream to <code>hypnor</code> and <code>syncR</code> for cross-modal linking.</p>
 <p>The name is spelled as <em>Mrpheus</em> but carries a silent <strong>m</strong>, pronounced as <em>Orpheus</em> — carrying both myths at once. Morpheus, god of dreams, gives the package its subject; Orpheus, who descended into the underworld to navigate the unconscious, gives it its spirit.</p>
 <hr>
@@ -193,7 +193,7 @@
 <h2 id="sparkles-features">✨ Features<a class="anchor" aria-label="anchor" href="#sparkles-features"></a>
 </h2>
 <ul>
-<li>📂 <strong>EDF/EDF+ ingestion</strong> — <code><a href="reference/read_edf.html">read_edf()</a></code>, <code><a href="reference/prepare_psg.html">prepare_psg()</a></code>: channel inventory, epoch segmentation, bad-channel flagging</li>
+<li>📂 <strong>EDF/EDF+ ingestion</strong> — <code><a href="reference/read_edf.html">read_edf()</a></code>, <code><a href="reference/prepare_psg.html">prepare_psg()</a></code>: channel inventory and typing (EEG, EOG, EMG, ECG, airflow, SpO2, effort, leg EMG, position, snore, pulse), epoch segmentation, bad-channel flagging; <code><a href="reference/read_annotations.html">read_annotations()</a></code>: scored events from NSRR XML or EDF+ annotations</li>
 <li>🧹 <strong>Preprocessing pipeline</strong> — <code><a href="reference/preprocess_psg.html">preprocess_psg()</a></code>: channel renaming, DC removal, powerline notch (50/60 Hz + harmonics), per-channel-type bandpass filtering; operates on the full continuous signal before re-epoching</li>
 <li>🔊 <strong>Signal filters</strong> — <code><a href="reference/remove_dc.html">remove_dc()</a></code>, <code><a href="reference/detect_powerline.html">detect_powerline()</a></code>, <code><a href="reference/notch_filter.html">notch_filter()</a></code>, <code><a href="reference/bandpass_filter.html">bandpass_filter()</a></code>: exported functions that work on any plain numeric vector</li>
 <li>👁️ <strong>EOG artefact correction</strong> — <code><a href="reference/correct_eog_regression.html">correct_eog_regression()</a></code> (linear regression, no blink detection required), <code><a href="reference/correct_eog_ica.html">correct_eog_ica()</a></code> (FastICA, threshold-based component rejection)</li>
@@ -202,6 +202,7 @@
 </li>
 <li>🔁 <strong>Sleep event detection</strong> — <code><a href="reference/compute_spindles.html">compute_spindles()</a></code>, <code><a href="reference/compute_slow_oscillations.html">compute_slow_oscillations()</a></code>
 </li>
+<li>⏰ <strong>Arousals</strong> — <code><a href="reference/detect_arousals.html">detect_arousals()</a></code>: AASM arousals on the continuous EEG, with the arousal index (<strong>experimental</strong>: not yet validated against expert scoring)</li>
 <li>🛏️ <strong>Automatic AASM staging</strong> — <code><a href="reference/stage_epochs.html">stage_epochs()</a></code>: pre-trained LightGBM model ported from <a href="https://github.com/raphaelvallat/yasa" class="external-link">YASA</a> (Vallat &amp; Walker, 2021); reproduces YASA’s stages epoch for epoch on the Sleep-EDF night used for testing (see <code>NEWS.md</code>)</li>
 <li>🫁 <strong>Respiratory metrics</strong> — <code><a href="reference/detect_apneas.html">detect_apneas()</a></code>, <code><a href="reference/compute_ahi.html">compute_ahi()</a></code>, <code><a href="reference/compute_odi.html">compute_odi()</a></code> (<code><a href="reference/detect_apneas.html">detect_apneas()</a></code> and <code><a href="reference/compute_odi.html">compute_odi()</a></code> are <strong>experimental</strong>: not yet implemented, they warn and return an empty events table and <code>NA</code>)</li>
 <li>💓 <strong>Cardiac rhythm</strong> — <code><a href="reference/detect_qrs.html">detect_qrs()</a></code> (Pan-Tompkins), <code><a href="reference/compute_hr_signal.html">compute_hr_signal()</a></code>, <code><a href="reference/compute_hrv_sleep.html">compute_hrv_sleep()</a></code> (<strong>experimental</strong>: not yet implemented, it warns and returns <code>NA</code>), <code><a href="reference/compute_hrv_freq.html">compute_hrv_freq()</a></code> (respiration-locked HF-HRV for neonatal physlog data)</li>
@@ -219,6 +220,7 @@
 │   ├── mrpheus-package.R           # package doc + palette_orpheus
 │   ├── read_edf.R                  # read_edf(), print.mrpheus_edf
 │   ├── prepare_psg.R               # prepare_psg(), print.mrpheus_psg
+│   ├── read_annotations.R          # read_annotations()
 │   ├── signal_filters.R            # remove_dc(), detect_powerline(),
 │   │                               #   notch_filter(), bandpass_filter()
 │   ├── preprocess_psg.R            # preprocess_psg()
@@ -228,6 +230,7 @@
 │   ├── compute_temporal_bandpower.R# compute_temporal_bandpower()
 │   ├── compute_spectrogram.R       # compute_spectrogram()
 │   ├── compute_spindles.R          # compute_spindles()
+│   ├── detect_arousals.R           # detect_arousals()
 │   ├── compute_slow_oscillations.R
 │   ├── compute_hr_signal.R         # compute_hr_signal()
 │   ├── compute_hrv_sleep.R         # compute_hrv_sleep()

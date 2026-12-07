@@ -61,6 +61,8 @@ Automatic detection of sleep microstructure events.
   : Detect sleep spindles
 - [`compute_slow_oscillations()`](https://mrpheus.circadia-lab.uk/reference/compute_slow_oscillations.md)
   : Detect slow oscillations
+- [`detect_arousals()`](https://mrpheus.circadia-lab.uk/reference/detect_arousals.md)
+  : Detect EEG arousals
 
 ## Sleep staging
 

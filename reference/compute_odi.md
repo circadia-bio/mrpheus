@@ -31,3 +31,8 @@ compute_odi(psg, spo2_channel, tst_hours, threshold = 3)
 ## Value
 
 Numeric scalar. ODI (desaturations per hour).
+
+## Details
+
+**Experimental.** Not implemented yet: the function warns and returns
+`NA`.

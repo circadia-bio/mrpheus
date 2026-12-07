@@ -80,7 +80,10 @@ hdr <- read_edf("recordings/psg_001.edf", only_header = TRUE)
 
 [`prepare_psg()`](https://mrpheus.circadia-lab.uk/reference/prepare_psg.md)
 segments the recording into 30-second epochs, classifies channels by
-type (EEG, EOG, EMG, ECG, RESP), and flags flat or bad channels:
+type, and flags flat or bad channels. The types are `EEG`, `EOG`, `EMG`,
+`ECG`, `AIRFLOW`, `SPO2`, `EFFORT`, `LEG_EMG`, `POSITION`, `SNORE`,
+`PULSE`, `RESP` (a respiratory channel that only `resp_pattern` matches)
+and `OTHER`:
 
 ``` r
 
@@ -99,15 +102,25 @@ psg
     ## 3 EOG horizontal      EOG           100 FALSE
     ## ...
 
-Channel classification uses regex patterns which can be overridden:
+Channel classification uses regex patterns which can be overridden.
+Labels differ between laboratories and datasets, so check
+`psg$channel_map` and change the pattern of any channel that is missing
+or mistyped:
 
 ``` r
 
 psg <- prepare_psg(rec,
-  eeg_pattern  = "EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz",
-  resp_pattern = "Thor|Abdo|Flow|SpO2|airflow"
+  eeg_pattern     = "EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz",
+  airflow_pattern = "Flow|flow|FLOW|Nasal|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
+  spo2_pattern    = "SpO2|SPO2|SaO2|SAO2"
 )
 ```
+
+A channel gets the first type whose pattern matches its label, and
+`SpO2` labels are typed `SPO2` before `EEG` is tried, because `"O2"` in
+the EEG pattern would otherwise match them. See
+[`?prepare_psg`](https://mrpheus.circadia-lab.uk/reference/prepare_psg.md)
+for the full order.
 
 ### Artefact detection
 

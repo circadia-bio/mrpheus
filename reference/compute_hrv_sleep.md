@@ -81,3 +81,8 @@ A tibble with one row per sleep stage (or one row if `staging` is
 - lf_hf_ratio:
 
   Numeric. LF/HF ratio.
+
+## Details
+
+**Experimental.** Not implemented yet: the function finds the ECG
+channel, warns, and returns one row of `NA` values.

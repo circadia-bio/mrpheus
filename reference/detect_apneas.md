@@ -70,6 +70,12 @@ A list with:
 
   Tibble. `n_apneas`, `n_hypopneas`, `n_events`.
 
+## Details
+
+**Experimental.** Detection is not implemented yet: the function finds
+the airflow channel, warns, and returns an empty events table with zero
+counts.
+
 ## See also
 
 [`compute_ahi()`](https://mrpheus.circadia-lab.uk/reference/compute_ahi.md),

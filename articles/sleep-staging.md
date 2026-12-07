@@ -111,7 +111,7 @@ psg
     ## 1 EEG Fpz-Cz         EEG           100 FALSE
     ## 2 EEG Pz-Oz          EEG           100 FALSE
     ## 3 EOG horizontal      EOG           100 FALSE
-    ## 4 Resp oro-nasal      RESP          100 FALSE
+    ## 4 Resp oro-nasal      AIRFLOW       100 FALSE
     ## 5 EMG submental       EMG             1 FALSE
     ## 6 Temp rectal         OTHER           1 FALSE
     ## 7 Event marker        OTHER           1 FALSE

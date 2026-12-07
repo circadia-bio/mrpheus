@@ -154,19 +154,21 @@ before any downstream analyses (spectral, event detection, staging).</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">prepare_psg</span><span class="op">(</span></span>
 <span>  <span class="va">edf</span>,</span>
 <span>  epoch_s <span class="op">=</span> <span class="fl">30</span>,</span>
-<span>  eeg_pattern <span class="op">=</span> <span class="st">"EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz"</span>,</span>
-<span>  eog_pattern <span class="op">=</span> <span class="st">"EOG|ROC|LOC"</span>,</span>
+<span>  eeg_pattern <span class="op">=</span></span>
+<span>    <span class="st">"EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz|Fp1|Fp2|Fz|Cz|P3|P4|F7|F8|T3|T4|T5|T6|T7|T8|P7|P8"</span>,</span>
+<span>  eog_pattern <span class="op">=</span> <span class="st">"EOG|ROC|LOC|(^|[^A-Za-z0-9])E[12]($|[^A-Za-z0-9])"</span>,</span>
 <span>  emg_pattern <span class="op">=</span> <span class="st">"EMG|chin|Chin"</span>,</span>
 <span>  ecg_pattern <span class="op">=</span> <span class="st">"ECG|EKG"</span>,</span>
 <span>  resp_pattern <span class="op">=</span> <span class="st">"Thor|Abdo|Flow|SpO2|airflow"</span>,</span>
 <span>  flat_threshold <span class="op">=</span> <span class="fl">1e-06</span>,</span>
-<span>  airflow_pattern <span class="op">=</span> <span class="st">"Flow|flow|FLOW|Nasal|Therm|Cannula"</span>,</span>
-<span>  spo2_pattern <span class="op">=</span> <span class="st">"SpO2|SPO2|SaO2|SAO2"</span>,</span>
-<span>  effort_pattern <span class="op">=</span> <span class="st">"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt"</span>,</span>
-<span>  leg_emg_pattern <span class="op">=</span> <span class="st">"Leg|LEG|Tib|PLM"</span>,</span>
-<span>  position_pattern <span class="op">=</span> <span class="st">"Pos|POS"</span>,</span>
-<span>  snore_pattern <span class="op">=</span> <span class="st">"Snor|SNOR"</span>,</span>
-<span>  pulse_pattern <span class="op">=</span> <span class="st">"Pulse|PULSE|Pleth|PLETH"</span></span>
+<span>  airflow_pattern <span class="op">=</span></span>
+<span>    <span class="st">"Flow|flow|FLOW|Nasal|nasal|NASAL|nas_pres|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"</span>,</span>
+<span>  spo2_pattern <span class="op">=</span> <span class="st">"SpO2|SPO2|SaO2|SAO2|spo2|sao2"</span>,</span>
+<span>  effort_pattern <span class="op">=</span> <span class="st">"Thor|THOR|thor|Abdo|ABDO|Chest|Effort|Belt|RIP|SUM|sum"</span>,</span>
+<span>  leg_emg_pattern <span class="op">=</span> <span class="st">"Leg|LEG|leg|Tib|PLM"</span>,</span>
+<span>  position_pattern <span class="op">=</span> <span class="st">"Pos|POS|pos"</span>,</span>
+<span>  snore_pattern <span class="op">=</span> <span class="st">"Snor|SNOR|snor|Sound|SOUND"</span>,</span>
+<span>  pulse_pattern <span class="op">=</span> <span class="st">"Pulse|PULSE|Pleth|PLETH|H\\.R|(^|[^A-Za-z])D?HR($|[^A-Za-z])"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -184,13 +186,16 @@ AASM epoch).</p></dd>
 
 
 <dt id="arg-eeg-pattern">eeg_pattern<a class="anchor" aria-label="anchor" href="#arg-eeg-pattern"></a></dt>
-<dd><p>Character. Regex pattern to identify EEG channels.
-Default <code>"EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz"</code>.</p></dd>
+<dd><p>Character. Regex pattern to identify EEG channels (the label
+<code>"EEG"</code> or a 10-20 electrode name; reference electrodes such as <code>A1</code> and <code>A2</code>
+are not matched). Default <code>"EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz|Fp1|Fp2|Fz|Cz|P3|P4|F7|F8|T3|T4|T5|T6|T7|T8|P7|P8"</code>.</p></dd>
 
 
 <dt id="arg-eog-pattern">eog_pattern<a class="anchor" aria-label="anchor" href="#arg-eog-pattern"></a></dt>
-<dd><p>Character. Regex pattern to identify EOG channels.
-Default <code>"EOG|ROC|LOC"</code>.</p></dd>
+<dd><p>Character. Regex pattern to identify EOG channels (the
+label <code>"EOG"</code>, <code>"ROC"</code> or <code>"LOC"</code>, or the AASM names <code>E1</code> and <code>E2</code> as whole
+words, so <code>"E1:M2"</code> matches and <code>"AE1"</code> does not). Default
+<code>"EOG|ROC|LOC|(^|[^A-Za-z0-9])E[12]($|[^A-Za-z0-9])"</code>.</p></dd>
 
 
 <dt id="arg-emg-pattern">emg_pattern<a class="anchor" aria-label="anchor" href="#arg-emg-pattern"></a></dt>
@@ -216,38 +221,40 @@ flat/bad. Default <code>1e-6</code>.</p></dd>
 <dt id="arg-airflow-pattern">airflow_pattern<a class="anchor" aria-label="anchor" href="#arg-airflow-pattern"></a></dt>
 <dd><p>Character. Regex pattern to identify airflow channels
 (nasal pressure, thermistor, flow). Default
-<code>"Flow|flow|FLOW|Nasal|Therm|Cannula"</code>.</p></dd>
+<code>"Flow|flow|FLOW|Nasal|nasal|NASAL|nas_pres|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"</code>.</p></dd>
 
 
 <dt id="arg-spo-pattern">spo2_pattern<a class="anchor" aria-label="anchor" href="#arg-spo-pattern"></a></dt>
 <dd><p>Character. Regex pattern to identify oxygen saturation
-channels. Default <code>"SpO2|SPO2|SaO2|SAO2"</code>.</p></dd>
+channels. Default <code>"SpO2|SPO2|SaO2|SAO2|spo2|sao2"</code>.</p></dd>
 
 
 <dt id="arg-effort-pattern">effort_pattern<a class="anchor" aria-label="anchor" href="#arg-effort-pattern"></a></dt>
 <dd><p>Character. Regex pattern to identify respiratory effort
-channels (thoracic and abdominal belts). Default
-<code>"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt"</code>.</p></dd>
+channels (thoracic and abdominal belts, and signals derived from them).
+Default <code>"Thor|THOR|thor|Abdo|ABDO|Chest|Effort|Belt|RIP|SUM|sum"</code>.</p></dd>
 
 
 <dt id="arg-leg-emg-pattern">leg_emg_pattern<a class="anchor" aria-label="anchor" href="#arg-leg-emg-pattern"></a></dt>
 <dd><p>Character. Regex pattern to identify leg (tibialis)
-EMG channels. Default <code>"Leg|LEG|Tib|PLM"</code>.</p></dd>
+EMG channels. Default <code>"Leg|LEG|leg|Tib|PLM"</code>.</p></dd>
 
 
 <dt id="arg-position-pattern">position_pattern<a class="anchor" aria-label="anchor" href="#arg-position-pattern"></a></dt>
 <dd><p>Character. Regex pattern to identify body position
-channels. Default <code>"Pos|POS"</code>.</p></dd>
+channels. Default <code>"Pos|POS|pos"</code>.</p></dd>
 
 
 <dt id="arg-snore-pattern">snore_pattern<a class="anchor" aria-label="anchor" href="#arg-snore-pattern"></a></dt>
-<dd><p>Character. Regex pattern to identify snore channels.
-Default <code>"Snor|SNOR"</code>.</p></dd>
+<dd><p>Character. Regex pattern to identify snore and sound
+(microphone) channels. Default <code>"Snor|SNOR|snor|Sound|SOUND"</code>.</p></dd>
 
 
 <dt id="arg-pulse-pattern">pulse_pattern<a class="anchor" aria-label="anchor" href="#arg-pulse-pattern"></a></dt>
-<dd><p>Character. Regex pattern to identify pulse or
-plethysmography channels. Default <code>"Pulse|PULSE|Pleth|PLETH"</code>.</p></dd>
+<dd><p>Character. Regex pattern to identify pulse, heart rate
+or plethysmography channels. Default
+<code>"Pulse|PULSE|Pleth|PLETH|H\\.R|(^|[^A-Za-z])D?HR($|[^A-Za-z])"</code>. The last
+alternative matches <code>HR</code> and <code>DHR</code> as whole words only.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -275,21 +282,33 @@ sample rate, and <code>bad</code> flag.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>A channel gets the first type whose pattern matches its label (matching is
-case sensitive), in this order: <code>SPO2</code>, <code>EEG</code>, <code>EOG</code>, <code>EMG</code>, <code>ECG</code>, <code>AIRFLOW</code>,
-<code>EFFORT</code>, <code>LEG_EMG</code>, <code>POSITION</code>, <code>SNORE</code>, <code>PULSE</code>, <code>RESP</code>, and <code>OTHER</code> when
+case sensitive), in this order: <code>SPO2</code>, <code>EEG</code>, <code>EOG</code>, <code>LEG_EMG</code>, <code>EMG</code>, <code>ECG</code>,
+<code>AIRFLOW</code>, <code>EFFORT</code>, <code>POSITION</code>, <code>SNORE</code>, <code>PULSE</code>, <code>RESP</code>, and <code>OTHER</code> when
 none matches.</p>
 <p><code>SPO2</code> comes first because <code>eeg_pattern</code> contains <code>"O2"</code>, which every
 common oximetry label (<code>"SpO2"</code>, <code>"SaO2"</code>) contains too; tested after <code>EEG</code>
-those labels would be typed <code>EEG</code>. The four older types keep their place
-ahead of the new ones, so a label that matched <code>EEG</code>, <code>EOG</code>, <code>EMG</code> or <code>ECG</code>
-before still does, with one exception: a label that matches <code>spo2_pattern</code>.
-In particular a leg EMG label that also matches <code>emg_pattern</code> (for example
-<code>"EMG Leg"</code>) stays <code>EMG</code>; give <code>emg_pattern</code> a narrower value, for example
-<code>"chin|Chin"</code>, to have it typed <code>LEG_EMG</code>.</p>
+those labels would be typed <code>EEG</code>. <code>LEG_EMG</code> comes before <code>EMG</code> so that a leg
+EMG label that also contains <code>"EMG"</code> (for example <code>"EMG Leg"</code>) is typed
+<code>LEG_EMG</code>; <code><a href="stage_epochs.html">stage_epochs()</a></code> takes the first non-bad <code>EMG</code> channel as
+the chin EMG, so it then no longer picks a leg channel. A chin EMG label that
+contains <code>"Leg"</code>, <code>"LEG"</code>, <code>"Tib"</code> or <code>"PLM"</code> needs a changed
+<code>leg_emg_pattern</code>.</p>
 <p><code>RESP</code> is the fallback: a label that matches <code>resp_pattern</code> but none of the
 patterns above. With the default patterns every label that <code>resp_pattern</code>
 matches is matched by one of them first, so <code>RESP</code> is reached only when
 <code>resp_pattern</code> is changed.</p>
+<p>Channel labels differ between laboratories and datasets, so check
+<code>psg$channel_map</code> after preparing a recording, and pass a changed pattern
+for any channel that is missing or mistyped. The defaults cover the spellings
+of several public datasets, for example the SHHS labels <code>"New Air"</code>,
+<code>"NEW AIR"</code>, <code>"NEWAIR"</code> and <code>"New A/F"</code> (airflow), <code>"H.R."</code> (heart rate, typed
+<code>PULSE</code>) and <code>"SaO2"</code>, and the lower-case labels of the Wisconsin Sleep Cohort
+(<code>"spo2"</code>, <code>"thorax"</code>, <code>"position"</code>, <code>"snore"</code>); the oximeter status channel
+<code>"OX STAT"</code> stays <code>OTHER</code>. Matching is case sensitive, so a spelling that is not
+listed needs to be added to the pattern.
+A pattern is a regular expression matched anywhere in the label, so a short
+alternative such as <code>"Pos"</code> also matches labels that only contain it; anchor
+it, for example <code>"^Position$"</code>, when that matters.</p>
     </div>
 
     <div class="section level2">
