@@ -65,6 +65,22 @@ test_that("AIRFLOW, SPO2, EFFORT, LEG_EMG, POSITION, SNORE and PULSE are typed",
                             rep("POSITION", 2), rep("SNORE", 2), rep("PULSE", 2)))
 })
 
+test_that("SHHS channel spellings are typed", {
+  t <- .types(c("New Air", "NEW AIR", "NEWAIR", "New A/F", "AIRFLOW", "SaO2", "H.R.", "Thor RES",
+                "Abdo RES", "Position", "Light", "OX STAT", "LEG/L", "LEG/R", "EEG(sec)", "EOG(L)"))
+  expect_equal(unname(t), c(rep("AIRFLOW", 5), "SPO2", "PULSE", "EFFORT", "EFFORT", "POSITION",
+                            "OTHER", "OTHER", "LEG_EMG", "LEG_EMG", "EEG", "EOG"))
+})
+
+test_that("the dot in the heart rate pattern is literal", {
+  expect_equal(unname(.types(c("H.R.", "HXR"))), c("PULSE", "OTHER"))
+})
+
+test_that("signals derived from the respiratory belts are EFFORT", {
+  expect_equal(unname(.types(c("RIP sum", "RIP total", "RIP Thorax"))), rep("EFFORT", 3))
+  expect_equal(unname(.types("RIP Flow")), "AIRFLOW")           # flow wins over effort
+})
+
 test_that("SpO2 labels are SPO2, not EEG, although eeg_pattern contains 'O2'", {
   expect_true(grepl("EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz", "SpO2"))        # the trap
   expect_equal(unname(.types(c("SpO2", "SaO2", "SPO2"))), rep("SPO2", 3))

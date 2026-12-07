@@ -13,13 +13,13 @@ prepare_psg(
   ecg_pattern = "ECG|EKG",
   resp_pattern = "Thor|Abdo|Flow|SpO2|airflow",
   flat_threshold = 1e-06,
-  airflow_pattern = "Flow|flow|FLOW|Nasal|Therm|Cannula",
+  airflow_pattern = "Flow|flow|FLOW|Nasal|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
   spo2_pattern = "SpO2|SPO2|SaO2|SAO2",
-  effort_pattern = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt",
+  effort_pattern = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt|RIP",
   leg_emg_pattern = "Leg|LEG|Tib|PLM",
   position_pattern = "Pos|POS",
   snore_pattern = "Snor|SNOR",
-  pulse_pattern = "Pulse|PULSE|Pleth|PLETH"
+  pulse_pattern = "Pulse|PULSE|Pleth|PLETH|H\\\\.R"
 )
 }
 \arguments{
@@ -48,14 +48,14 @@ flat/bad. Default \code{1e-6}.}
 
 \item{airflow_pattern}{Character. Regex pattern to identify airflow channels
 (nasal pressure, thermistor, flow). Default
-\code{"Flow|flow|FLOW|Nasal|Therm|Cannula"}.}
+\code{"Flow|flow|FLOW|Nasal|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"}.}
 
 \item{spo2_pattern}{Character. Regex pattern to identify oxygen saturation
 channels. Default \code{"SpO2|SPO2|SaO2|SAO2"}.}
 
 \item{effort_pattern}{Character. Regex pattern to identify respiratory effort
-channels (thoracic and abdominal belts). Default
-\code{"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt"}.}
+channels (thoracic and abdominal belts, and signals derived from them).
+Default \code{"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt|RIP"}.}
 
 \item{leg_emg_pattern}{Character. Regex pattern to identify leg (tibialis)
 EMG channels. Default \code{"Leg|LEG|Tib|PLM"}.}
@@ -66,8 +66,8 @@ channels. Default \code{"Pos|POS"}.}
 \item{snore_pattern}{Character. Regex pattern to identify snore channels.
 Default \code{"Snor|SNOR"}.}
 
-\item{pulse_pattern}{Character. Regex pattern to identify pulse or
-plethysmography channels. Default \code{"Pulse|PULSE|Pleth|PLETH"}.}
+\item{pulse_pattern}{Character. Regex pattern to identify pulse, heart rate
+or plethysmography channels. Default \code{"Pulse|PULSE|Pleth|PLETH|H\\\\.R"}.}
 }
 \value{
 A list of class \code{mrpheus_psg} with components:
@@ -107,6 +107,16 @@ In particular a leg EMG label that also matches \code{emg_pattern} (for example
 patterns above. With the default patterns every label that \code{resp_pattern}
 matches is matched by one of them first, so \code{RESP} is reached only when
 \code{resp_pattern} is changed.
+
+Channel labels differ between laboratories and datasets, so check
+\code{psg$channel_map} after preparing a recording, and pass a changed pattern
+for any channel that is missing or mistyped. The defaults cover the spellings
+of several public datasets, for example the SHHS labels \code{"New Air"},
+\code{"NEW AIR"}, \code{"NEWAIR"} and \code{"New A/F"} (airflow), \code{"H.R."} (heart rate, typed
+\code{PULSE}) and \code{"SaO2"}; the oximeter status channel \code{"OX STAT"} stays \code{OTHER}.
+A pattern is a regular expression matched anywhere in the label, so a short
+alternative such as \code{"Pos"} also matches labels that only contain it; anchor
+it, for example \code{"^Position$"}, when that matters.
 }
 \examples{
 \dontrun{

@@ -25,7 +25,7 @@ The name is spelled as *Mrpheus* but carries a silent **m**, pronounced as *Orph
 
 ## ✨ Features
 
-- 📂 **EDF/EDF+ ingestion** — `read_edf()`, `prepare_psg()`: channel inventory, epoch segmentation, bad-channel flagging
+- 📂 **EDF/EDF+ ingestion** — `read_edf()`, `prepare_psg()`: channel inventory and typing (EEG, EOG, EMG, ECG, airflow, SpO2, effort, leg EMG, position, snore, pulse), epoch segmentation, bad-channel flagging; `read_annotations()`: scored events from NSRR XML or EDF+ annotations
 - 🧹 **Preprocessing pipeline** — `preprocess_psg()`: channel renaming, DC removal, powerline notch (50/60 Hz + harmonics), per-channel-type bandpass filtering; operates on the full continuous signal before re-epoching
 - 🔊 **Signal filters** — `remove_dc()`, `detect_powerline()`, `notch_filter()`, `bandpass_filter()`: exported functions that work on any plain numeric vector
 - 👁️ **EOG artefact correction** — `correct_eog_regression()` (linear regression, no blink detection required), `correct_eog_ica()` (FastICA, threshold-based component rejection)
@@ -48,6 +48,7 @@ mrpheus/
 │   ├── mrpheus-package.R           # package doc + palette_orpheus
 │   ├── read_edf.R                  # read_edf(), print.mrpheus_edf
 │   ├── prepare_psg.R               # prepare_psg(), print.mrpheus_psg
+│   ├── read_annotations.R          # read_annotations()
 │   ├── signal_filters.R            # remove_dc(), detect_powerline(),
 │   │                               #   notch_filter(), bandpass_filter()
 │   ├── preprocess_psg.R            # preprocess_psg()

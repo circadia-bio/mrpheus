@@ -22,20 +22,20 @@
 #'   flat/bad. Default `1e-6`.
 #' @param airflow_pattern Character. Regex pattern to identify airflow channels
 #'   (nasal pressure, thermistor, flow). Default
-#'   `"Flow|flow|FLOW|Nasal|Therm|Cannula"`.
+#'   `"Flow|flow|FLOW|Nasal|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"`.
 #' @param spo2_pattern Character. Regex pattern to identify oxygen saturation
 #'   channels. Default `"SpO2|SPO2|SaO2|SAO2"`.
 #' @param effort_pattern Character. Regex pattern to identify respiratory effort
-#'   channels (thoracic and abdominal belts). Default
-#'   `"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt"`.
+#'   channels (thoracic and abdominal belts, and signals derived from them).
+#'   Default `"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt|RIP"`.
 #' @param leg_emg_pattern Character. Regex pattern to identify leg (tibialis)
 #'   EMG channels. Default `"Leg|LEG|Tib|PLM"`.
 #' @param position_pattern Character. Regex pattern to identify body position
 #'   channels. Default `"Pos|POS"`.
 #' @param snore_pattern Character. Regex pattern to identify snore channels.
 #'   Default `"Snor|SNOR"`.
-#' @param pulse_pattern Character. Regex pattern to identify pulse or
-#'   plethysmography channels. Default `"Pulse|PULSE|Pleth|PLETH"`.
+#' @param pulse_pattern Character. Regex pattern to identify pulse, heart rate
+#'   or plethysmography channels. Default `"Pulse|PULSE|Pleth|PLETH|H\\.R"`.
 #'
 #' @details
 #' A channel gets the first type whose pattern matches its label (matching is
@@ -56,6 +56,16 @@
 #' patterns above. With the default patterns every label that `resp_pattern`
 #' matches is matched by one of them first, so `RESP` is reached only when
 #' `resp_pattern` is changed.
+#'
+#' Channel labels differ between laboratories and datasets, so check
+#' `psg$channel_map` after preparing a recording, and pass a changed pattern
+#' for any channel that is missing or mistyped. The defaults cover the spellings
+#' of several public datasets, for example the SHHS labels `"New Air"`,
+#' `"NEW AIR"`, `"NEWAIR"` and `"New A/F"` (airflow), `"H.R."` (heart rate, typed
+#' `PULSE`) and `"SaO2"`; the oximeter status channel `"OX STAT"` stays `OTHER`.
+#' A pattern is a regular expression matched anywhere in the label, so a short
+#' alternative such as `"Pos"` also matches labels that only contain it; anchor
+#' it, for example `"^Position$"`, when that matters.
 #'
 #' @return A list of class `mrpheus_psg` with components:
 #' \describe{
@@ -85,13 +95,13 @@ prepare_psg <- function(edf,
                         ecg_pattern    = "ECG|EKG",
                         resp_pattern   = "Thor|Abdo|Flow|SpO2|airflow",
                         flat_threshold = 1e-6,
-                        airflow_pattern  = "Flow|flow|FLOW|Nasal|Therm|Cannula",
+                        airflow_pattern  = "Flow|flow|FLOW|Nasal|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
                         spo2_pattern     = "SpO2|SPO2|SaO2|SAO2",
-                        effort_pattern   = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt",
+                        effort_pattern   = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt|RIP",
                         leg_emg_pattern  = "Leg|LEG|Tib|PLM",
                         position_pattern = "Pos|POS",
                         snore_pattern    = "Snor|SNOR",
-                        pulse_pattern    = "Pulse|PULSE|Pleth|PLETH") {
+                        pulse_pattern    = "Pulse|PULSE|Pleth|PLETH|H\\.R") {
   stopifnot(inherits(edf, "mrpheus_edf"))
 
   labels <- edf$channels$label

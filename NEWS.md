@@ -8,7 +8,9 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
   `LEG_EMG`, `POSITION`, `SNORE` and `PULSE`, each with a pattern argument
   (`airflow_pattern`, `spo2_pattern`, `effort_pattern`, `leg_emg_pattern`,
   `position_pattern`, `snore_pattern`, `pulse_pattern`; they follow `flat_threshold`, so
-  positional calls are unaffected). `RESP` stays as the fallback for a label that only
+  positional calls are unaffected). The defaults also match the SHHS spellings `"New Air"`,
+  `"NEW AIR"`, `"NEWAIR"` and `"New A/F"` (airflow) and `"H.R."` (heart rate, `PULSE`), and
+  `"RIP"` in a label (signals derived from the respiratory belts, `EFFORT`). `RESP` stays as the fallback for a label that only
   `resp_pattern` matches; with the default patterns that cannot happen, because every label
   the default `resp_pattern` matches now has a more specific type.
 * **`SpO2` was typed EEG, not RESP.** `eeg_pattern` contains `"O2"`, which `"SpO2"`, `"SaO2"`
@@ -33,6 +35,10 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
 * Internal: `.psg_signal()` rebuilds the continuous signal of a channel from `psg$epochs`.
   `compute_spindles()` and `compute_slow_oscillations()` each had the same lines and now call it;
   their output and their parity tests are unchanged.
+* Documentation: `?prepare_psg` describes the order of the rules and how to check and override
+  the types; the getting-started vignette lists the types and shows the new patterns; the printed
+  channel table in the sleep-staging vignette showed `Resp oro-nasal` as `RESP`, but no default
+  pattern matches that label, so it is `OTHER`, and the vignette now says so.
 * Tests: `test-prepare_psg-types.R` (old labels typed as before, each new type, the order of the
   rules, the pattern arguments, the airflow default, the three stubs, `.psg_signal()`) and
   `test-read_annotations.R` (synthetic NSRR XML in both layouts and a synthetic EDF+ file).
