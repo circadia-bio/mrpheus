@@ -30,3 +30,16 @@ test_that("asking for one channel keeps the table and the duration", {
   expect_equal(rec$channels$phys_max, 100)
   expect_equal(rec$duration_s, 60)
 })
+
+test_that("an empty file is refused with a clear message", {
+  f <- tempfile(fileext = ".edf"); file.create(f)
+  expect_error(read_edf(f), "is empty")
+  expect_error(read_edf(f, only_header = TRUE), "is empty")
+})
+
+test_that("a file that is not EDF, or has a truncated header, is reported", {
+  txt <- tempfile(fileext = ".edf"); writeLines("this is not an EDF file, only some text", txt)
+  expect_error(read_edf(txt), "Could not read .* as an EDF file")
+  cut <- tempfile(fileext = ".edf"); writeBin(c(charToRaw("0       "), as.raw(rep(32, 100))), cut)
+  expect_error(read_edf(cut), "Could not read .* as an EDF file")
+})

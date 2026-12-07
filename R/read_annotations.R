@@ -132,13 +132,7 @@ read_annotations <- function(path, format = c("auto", "nsrr_xml", "edf_plus")) {
 }
 
 .read_edfplus_events <- function(path) {
-  hdr <- tryCatch(
-    edfReader::readEdfHeader(path),
-    error = function(e) {
-      msg <- conditionMessage(e)
-      cli::cli_abort(c("Could not read {.path {path}} as an EDF file.", "x" = "{msg}"), parent = e)
-    }
-  )
+  hdr <- .read_edf_header(path)
   if (!isTRUE(hdr$isPlus)) {
     cli::cli_abort("{.path {path}} is not an EDF+ file, so it has no annotations.")
   }

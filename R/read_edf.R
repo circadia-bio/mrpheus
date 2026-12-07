@@ -35,7 +35,7 @@ read_edf <- function(path, channels = NULL, only_header = FALSE) {
     cli::cli_abort("File not found: {.path {path}}")
   }
 
-  hdr <- edfReader::readEdfHeader(path)
+  hdr <- .read_edf_header(path)
 
   if (only_header) {
     return(structure(list(header = hdr, path = normalizePath(path)),
@@ -67,6 +67,20 @@ read_edf <- function(path, channels = NULL, only_header = FALSE) {
       path       = normalizePath(path)
     ),
     class = "mrpheus_edf"
+  )
+}
+
+# The header of an EDF file, or a clear error when the file is empty or cannot be read.
+.read_edf_header <- function(path) {
+  if (isTRUE(file.size(path) == 0)) {
+    cli::cli_abort("{.path {path}} is empty.")
+  }
+  tryCatch(
+    edfReader::readEdfHeader(path),
+    error = function(e) {
+      msg <- conditionMessage(e)
+      cli::cli_abort(c("Could not read {.path {path}} as an EDF file.", "x" = "{msg}"), parent = e)
+    }
   )
 }
 

@@ -7,12 +7,14 @@
 compute_ahi(events, tst_hours)
 }
 \arguments{
-\item{events}{Output of \code{\link[=detect_apneas]{detect_apneas()}}.}
+\item{events}{Output of \code{\link[=detect_apneas]{detect_apneas()}}. Only events whose \code{type}
+is \code{"apnea"} or \code{"hypopnea"} are counted; if the events table has no \code{type}
+column, every row is.}
 
 \item{tst_hours}{Numeric. Total sleep time in hours.}
 }
 \value{
-Numeric scalar. AHI (events per hour).
+Numeric scalar. AHI (apneas and hypopneas per hour).
 }
 \description{
 Calculates the AHI from respiratory event data and total sleep time.

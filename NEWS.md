@@ -8,9 +8,13 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
   `LEG_EMG`, `POSITION`, `SNORE` and `PULSE`, each with a pattern argument
   (`airflow_pattern`, `spo2_pattern`, `effort_pattern`, `leg_emg_pattern`,
   `position_pattern`, `snore_pattern`, `pulse_pattern`; they follow `flat_threshold`, so
-  positional calls are unaffected). The defaults also match the SHHS spellings `"New Air"`,
-  `"NEW AIR"`, `"NEWAIR"` and `"New A/F"` (airflow) and `"H.R."` (heart rate, `PULSE`), and
-  `"RIP"` in a label (signals derived from the respiratory belts, `EFFORT`). `RESP` stays as the fallback for a label that only
+  positional calls are unaffected). The defaults also match spellings from public datasets
+  (checked against the montage tables of SHHS, MESA, CHAT and WSC, not against real files):
+  `"New Air"`, `"NEW AIR"`, `"NEWAIR"`, `"New A/F"` and `"nas_pres"` (airflow); `"H.R."`, `"HR"`
+  and `"DHR"` (heart rate, `PULSE`; `HR` only as a whole word); `"RIP"`, `"SUM"` and `"sum"` in a
+  label (signals derived from the respiratory belts, `EFFORT`); the lower-case `"spo2"`,
+  `"thorax"`, `"position"`, `"snore"` and `"lleg_r"`; and `"Sound"` or `"SOUND"` (microphone
+  channels, `SNORE`). `RESP` stays as the fallback for a label that only
   `resp_pattern` matches; with the default patterns that cannot happen, because every label
   the default `resp_pattern` matches now has a more specific type.
 * **`SpO2` was typed EEG, not RESP.** `eeg_pattern` contains `"O2"`, which `"SpO2"`, `"SaO2"`
@@ -51,9 +55,20 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
   because it used `hdr$nrOfRecords`, which does not exist; it is now `hdr$nRecords * hdr$recordDuration`.
   The `$channels` documentation lists the columns it has (it also named digital min and max,
   which were never there).
-* `read_annotations()` says so when a file is empty, is not XML, or has an EDF header it cannot
-  read, instead of failing inside edfReader with a message such as "missing value where
-  TRUE/FALSE needed".
+* `read_annotations()` and `read_edf()` say so when a file is empty or has an EDF header they cannot
+  read (and `read_annotations()` when an XML file is not XML), instead of failing inside edfReader
+  with a message such as "missing value where TRUE/FALSE needed".
+* Fix: `prepare_psg()` cut each epoch with `epoch_s * rate` samples unrounded, which keeps
+  `floor(epoch_s * rate)` of them: a rate with a rounding error such as 9.999999999999998 Hz lost a
+  sample per epoch (299 instead of 300), and a rate giving 4.6 samples per epoch gave 4 where the
+  detectors expect 5. It now uses `round(epoch_s * rate)` samples, as the detectors do, for the
+  epoch count and for every channel. Recordings whose epochs hold a whole number of samples are
+  unchanged.
+* Fix: `compute_spindles()`, `compute_slow_oscillations()` and the signal helper say that a
+  channel is not in the channel map, instead of failing with "argument is of length zero" or
+  "missing value where TRUE/FALSE needed". The detection code is untouched.
+* Fix: `compute_ahi()` counts only events of type `"apnea"` or `"hypopnea"` (every row if the
+  table has no `type` column). The stub's output is unchanged, so no result changes today.
 * Internal: `.psg_signal()` rebuilds the continuous signal of a channel from `psg$epochs`.
   `compute_spindles()` and `compute_slow_oscillations()` each had the same lines and now call it;
   their output and their parity tests are unchanged.
@@ -64,8 +79,8 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
 * Tests: `test-prepare_psg-types.R` (old labels typed as before, each new type, the order of the
   rules, the pattern arguments, the airflow default, the three stubs, `.psg_signal()`),
   `test-read_annotations.R` (synthetic NSRR XML in both layouts, a synthetic EDF+ file, and the
-  error messages) and `test-read_edf.R` (channel table and duration); a shared writer for tiny
-  EDF+ files is in `helper-edfplus.R`.
+  error messages), `test-read_edf.R` (channel table, duration and error messages) and
+  `test-compute_ahi.R`; a shared writer for tiny EDF+ files is in `helper-edfplus.R`.
   Putting each new rule back out one at a time makes a test fail. All fixtures are synthetic.
 
 ### 🫁 New functions: `compute_spo2()` and `summarise_spo2()`

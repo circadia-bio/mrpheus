@@ -75,15 +75,19 @@ detect_apneas <- function(psg,
 #'
 #' Calculates the AHI from respiratory event data and total sleep time.
 #'
-#' @param events Output of [mrpheus::detect_apneas()].
+#' @param events Output of [mrpheus::detect_apneas()]. Only events whose `type`
+#'   is `"apnea"` or `"hypopnea"` are counted; if the events table has no `type`
+#'   column, every row is.
 #' @param tst_hours Numeric. Total sleep time in hours.
 #'
-#' @return Numeric scalar. AHI (events per hour).
+#' @return Numeric scalar. AHI (apneas and hypopneas per hour).
 #'
 #' @export
 compute_ahi <- function(events, tst_hours) {
   stopifnot(is.list(events), "events" %in% names(events))
-  nrow(events$events) / tst_hours
+  ev <- events$events
+  n  <- if ("type" %in% names(ev)) sum(ev$type %in% c("apnea", "hypopnea")) else nrow(ev)
+  n / tst_hours
 }
 
 #' Compute Oxygen Desaturation Index (ODI)

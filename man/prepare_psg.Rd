@@ -15,13 +15,13 @@ prepare_psg(
   resp_pattern = "Thor|Abdo|Flow|SpO2|airflow",
   flat_threshold = 1e-06,
   airflow_pattern =
-    "Flow|flow|FLOW|Nasal|nasal|NASAL|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
-  spo2_pattern = "SpO2|SPO2|SaO2|SAO2",
-  effort_pattern = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt|RIP",
-  leg_emg_pattern = "Leg|LEG|Tib|PLM",
-  position_pattern = "Pos|POS",
-  snore_pattern = "Snor|SNOR",
-  pulse_pattern = "Pulse|PULSE|Pleth|PLETH|H\\\\.R"
+    "Flow|flow|FLOW|Nasal|nasal|NASAL|nas_pres|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
+  spo2_pattern = "SpO2|SPO2|SaO2|SAO2|spo2|sao2",
+  effort_pattern = "Thor|THOR|thor|Abdo|ABDO|Chest|Effort|Belt|RIP|SUM|sum",
+  leg_emg_pattern = "Leg|LEG|leg|Tib|PLM",
+  position_pattern = "Pos|POS|pos",
+  snore_pattern = "Snor|SNOR|snor|Sound|SOUND",
+  pulse_pattern = "Pulse|PULSE|Pleth|PLETH|H\\\\.R|(^|[^A-Za-z])D?HR($|[^A-Za-z])"
 )
 }
 \arguments{
@@ -51,26 +51,28 @@ flat/bad. Default \code{1e-6}.}
 
 \item{airflow_pattern}{Character. Regex pattern to identify airflow channels
 (nasal pressure, thermistor, flow). Default
-\code{"Flow|flow|FLOW|Nasal|nasal|NASAL|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"}.}
+\code{"Flow|flow|FLOW|Nasal|nasal|NASAL|nas_pres|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"}.}
 
 \item{spo2_pattern}{Character. Regex pattern to identify oxygen saturation
-channels. Default \code{"SpO2|SPO2|SaO2|SAO2"}.}
+channels. Default \code{"SpO2|SPO2|SaO2|SAO2|spo2|sao2"}.}
 
 \item{effort_pattern}{Character. Regex pattern to identify respiratory effort
 channels (thoracic and abdominal belts, and signals derived from them).
-Default \code{"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt|RIP"}.}
+Default \code{"Thor|THOR|thor|Abdo|ABDO|Chest|Effort|Belt|RIP|SUM|sum"}.}
 
 \item{leg_emg_pattern}{Character. Regex pattern to identify leg (tibialis)
-EMG channels. Default \code{"Leg|LEG|Tib|PLM"}.}
+EMG channels. Default \code{"Leg|LEG|leg|Tib|PLM"}.}
 
 \item{position_pattern}{Character. Regex pattern to identify body position
-channels. Default \code{"Pos|POS"}.}
+channels. Default \code{"Pos|POS|pos"}.}
 
-\item{snore_pattern}{Character. Regex pattern to identify snore channels.
-Default \code{"Snor|SNOR"}.}
+\item{snore_pattern}{Character. Regex pattern to identify snore and sound
+(microphone) channels. Default \code{"Snor|SNOR|snor|Sound|SOUND"}.}
 
 \item{pulse_pattern}{Character. Regex pattern to identify pulse, heart rate
-or plethysmography channels. Default \code{"Pulse|PULSE|Pleth|PLETH|H\\\\.R"}.}
+or plethysmography channels. Default
+\code{"Pulse|PULSE|Pleth|PLETH|H\\\\.R|(^|[^A-Za-z])D?HR($|[^A-Za-z])"}. The last
+alternative matches \code{HR} and \code{DHR} as whole words only.}
 }
 \value{
 A list of class \code{mrpheus_psg} with components:
@@ -116,7 +118,10 @@ Channel labels differ between laboratories and datasets, so check
 for any channel that is missing or mistyped. The defaults cover the spellings
 of several public datasets, for example the SHHS labels \code{"New Air"},
 \code{"NEW AIR"}, \code{"NEWAIR"} and \code{"New A/F"} (airflow), \code{"H.R."} (heart rate, typed
-\code{PULSE}) and \code{"SaO2"}; the oximeter status channel \code{"OX STAT"} stays \code{OTHER}.
+\code{PULSE}) and \code{"SaO2"}, and the lower-case labels of the Wisconsin Sleep Cohort
+(\code{"spo2"}, \code{"thorax"}, \code{"position"}, \code{"snore"}); the oximeter status channel
+\code{"OX STAT"} stays \code{OTHER}. Matching is case sensitive, so a spelling that is not
+listed needs to be added to the pattern.
 A pattern is a regular expression matched anywhere in the label, so a short
 alternative such as \code{"Pos"} also matches labels that only contain it; anchor
 it, for example \code{"^Position$"}, when that matters.

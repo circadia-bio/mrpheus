@@ -72,6 +72,34 @@ test_that("SHHS channel spellings are typed", {
                             "OTHER", "OTHER", "LEG_EMG", "LEG_EMG", "EEG", "EOG"))
 })
 
+test_that("labels from the public NSRR montage tables are typed", {
+  tbl <- c(
+    # SHHS
+    "SaO2" = "SPO2", "H.R." = "PULSE", "Thor RES" = "EFFORT", "Abdo RES" = "EFFORT",
+    "Position" = "POSITION", "Light" = "OTHER", "OX STAT" = "OTHER", "New Air" = "AIRFLOW",
+    "LEG/L" = "LEG_EMG", "EEG(sec)" = "EEG", "EOG(L)" = "EOG", "EMG" = "EMG", "ECG" = "ECG",
+    # MESA
+    "Therm" = "AIRFLOW", "Pos" = "POSITION", "Pleth" = "PULSE", "OxStatus" = "OTHER", "SpO2" = "SPO2",
+    "HR" = "PULSE", "DHR" = "PULSE",
+    # CHAT
+    "SUM" = "EFFORT", "ECG1" = "ECG", "Lchin" = "EMG", "Cchin" = "EMG",
+    # Wisconsin Sleep Cohort (lower case)
+    "spo2" = "SPO2", "thorax" = "EFFORT", "position" = "POSITION", "snore" = "SNORE", "flow" = "AIRFLOW",
+    "nas_pres" = "AIRFLOW", "lleg_r" = "LEG_EMG", "cchin_l" = "EMG", "sum" = "EFFORT",
+    "F3_M2" = "EEG", "Fz_M2" = "EEG"
+  )
+  expect_equal(.types(names(tbl)), tbl)
+})
+
+test_that("heart rate matches HR and DHR as whole words, not inside other labels", {
+  expect_equal(unname(.types(c("HR", "DHR", "Pulse HR", "THR", "CHRONO", "Abdo RES"))),
+               c("PULSE", "PULSE", "PULSE", "OTHER", "OTHER", "EFFORT"))
+})
+
+test_that("sound (microphone) channels are SNORE", {
+  expect_equal(unname(.types(c("Sound", "SOUND", "Snore", "snore"))), rep("SNORE", 4))
+})
+
 test_that("the dot in the heart rate pattern is literal", {
   expect_equal(unname(.types(c("H.R.", "HXR"))), c("PULSE", "OTHER"))
 })
@@ -217,4 +245,44 @@ test_that("compute_spindles() and compute_slow_oscillations() stop with the help
   expect_error(compute_spindles(psg, channel = "EEG C3"), "not present, with 300 samples")
   expect_error(compute_slow_oscillations(psg, channel = "EEG C3", freq_so = c(0.3, 1.5), transition_hz = 0.2),
                "not present, with 300 samples")
+})
+
+# ── epoch segmentation: whole samples per epoch ───────────────────────────
+
+test_that("an epoch holds round(epoch_s * rate) samples, whatever the rounding error in the rate", {
+  edf <- .fake_edf(c("EEG C3", "Aux"))
+  sr  <- 9.999999999999998                       # 10 Hz with a rounding error
+  expect_lt(30 * sr, 300)                         # so 30 * sr is just under 300
+  edf$channels$sample_rate <- c(sr, sr)
+  psg <- suppressMessages(prepare_psg(edf))
+  expect_equal(psg$n_epochs, 2L)
+  expect_equal(unique(lengths(lapply(psg$epochs, `[[`, "EEG C3"))), 300L)
+  expect_equal(mrpheus:::.psg_signal(psg, "EEG C3"), edf$signals[["EEG C3"]]$signal)
+})
+
+test_that("the number of epochs uses the rounded samples per epoch of the EEG channel too", {
+  edf <- .fake_edf(c("EEG C3"), sr = 10)
+  edf$signals[["EEG C3"]]$signal <- stats::rnorm(1200)
+  edf$channels$sample_rate <- 300.4 / 30          # 300.4 samples per 30 s: 300 when rounded
+  psg <- suppressMessages(prepare_psg(edf))
+  expect_equal(psg$n_epochs, 4L)                  # 1200 / 300, not floor(1200 / 300.4) = 3
+  expect_equal(unique(lengths(lapply(psg$epochs, `[[`, "EEG C3"))), 300L)
+})
+
+test_that("a rate that gives a fractional number of samples per epoch is rounded, as the detectors do", {
+  edf <- .fake_edf(c("EEG C3", "Aux"))
+  edf$signals$Aux$signal <- edf$signals$Aux$signal[1:10]
+  edf$channels$sample_rate <- c(10, 4.6 / 30)     # 4.6 samples per 30 s epoch: 5 when rounded
+  psg <- suppressMessages(prepare_psg(edf))
+  expect_equal(unique(lengths(lapply(psg$epochs, `[[`, "Aux"))), 5L)
+  expect_equal(mrpheus:::.psg_signal(psg, "Aux"), edf$signals$Aux$signal[1:10])
+})
+
+# ── a channel that is not in the channel map ──────────────────────────────
+
+test_that("a channel that is not in the channel map is named in the error, in the helper and both detectors", {
+  psg <- suppressMessages(prepare_psg(.fake_edf(c("EEG C3")), epoch_s = 30))
+  expect_error(mrpheus:::.psg_signal(psg, "nope"), "not in the channel map")
+  expect_error(compute_spindles(psg, channel = "nope"), "not in the channel map")
+  expect_error(compute_slow_oscillations(psg, channel = "nope"), "not in the channel map")
 })

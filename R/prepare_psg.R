@@ -23,20 +23,22 @@
 #'   flat/bad. Default `1e-6`.
 #' @param airflow_pattern Character. Regex pattern to identify airflow channels
 #'   (nasal pressure, thermistor, flow). Default
-#'   `"Flow|flow|FLOW|Nasal|nasal|NASAL|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"`.
+#'   `"Flow|flow|FLOW|Nasal|nasal|NASAL|nas_pres|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"`.
 #' @param spo2_pattern Character. Regex pattern to identify oxygen saturation
-#'   channels. Default `"SpO2|SPO2|SaO2|SAO2"`.
+#'   channels. Default `"SpO2|SPO2|SaO2|SAO2|spo2|sao2"`.
 #' @param effort_pattern Character. Regex pattern to identify respiratory effort
 #'   channels (thoracic and abdominal belts, and signals derived from them).
-#'   Default `"Thor|THOR|Abdo|ABDO|Chest|Effort|Belt|RIP"`.
+#'   Default `"Thor|THOR|thor|Abdo|ABDO|Chest|Effort|Belt|RIP|SUM|sum"`.
 #' @param leg_emg_pattern Character. Regex pattern to identify leg (tibialis)
-#'   EMG channels. Default `"Leg|LEG|Tib|PLM"`.
+#'   EMG channels. Default `"Leg|LEG|leg|Tib|PLM"`.
 #' @param position_pattern Character. Regex pattern to identify body position
-#'   channels. Default `"Pos|POS"`.
-#' @param snore_pattern Character. Regex pattern to identify snore channels.
-#'   Default `"Snor|SNOR"`.
+#'   channels. Default `"Pos|POS|pos"`.
+#' @param snore_pattern Character. Regex pattern to identify snore and sound
+#'   (microphone) channels. Default `"Snor|SNOR|snor|Sound|SOUND"`.
 #' @param pulse_pattern Character. Regex pattern to identify pulse, heart rate
-#'   or plethysmography channels. Default `"Pulse|PULSE|Pleth|PLETH|H\\.R"`.
+#'   or plethysmography channels. Default
+#'   `"Pulse|PULSE|Pleth|PLETH|H\\.R|(^|[^A-Za-z])D?HR($|[^A-Za-z])"`. The last
+#'   alternative matches `HR` and `DHR` as whole words only.
 #'
 #' @details
 #' A channel gets the first type whose pattern matches its label (matching is
@@ -63,7 +65,10 @@
 #' for any channel that is missing or mistyped. The defaults cover the spellings
 #' of several public datasets, for example the SHHS labels `"New Air"`,
 #' `"NEW AIR"`, `"NEWAIR"` and `"New A/F"` (airflow), `"H.R."` (heart rate, typed
-#' `PULSE`) and `"SaO2"`; the oximeter status channel `"OX STAT"` stays `OTHER`.
+#' `PULSE`) and `"SaO2"`, and the lower-case labels of the Wisconsin Sleep Cohort
+#' (`"spo2"`, `"thorax"`, `"position"`, `"snore"`); the oximeter status channel
+#' `"OX STAT"` stays `OTHER`. Matching is case sensitive, so a spelling that is not
+#' listed needs to be added to the pattern.
 #' A pattern is a regular expression matched anywhere in the label, so a short
 #' alternative such as `"Pos"` also matches labels that only contain it; anchor
 #' it, for example `"^Position$"`, when that matters.
@@ -96,13 +101,13 @@ prepare_psg <- function(edf,
                         ecg_pattern    = "ECG|EKG",
                         resp_pattern   = "Thor|Abdo|Flow|SpO2|airflow",
                         flat_threshold = 1e-6,
-                        airflow_pattern  = "Flow|flow|FLOW|Nasal|nasal|NASAL|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
-                        spo2_pattern     = "SpO2|SPO2|SaO2|SAO2",
-                        effort_pattern   = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt|RIP",
-                        leg_emg_pattern  = "Leg|LEG|Tib|PLM",
-                        position_pattern = "Pos|POS",
-                        snore_pattern    = "Snor|SNOR",
-                        pulse_pattern    = "Pulse|PULSE|Pleth|PLETH|H\\.R") {
+                        airflow_pattern  = "Flow|flow|FLOW|Nasal|nasal|NASAL|nas_pres|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
+                        spo2_pattern     = "SpO2|SPO2|SaO2|SAO2|spo2|sao2",
+                        effort_pattern   = "Thor|THOR|thor|Abdo|ABDO|Chest|Effort|Belt|RIP|SUM|sum",
+                        leg_emg_pattern  = "Leg|LEG|leg|Tib|PLM",
+                        position_pattern = "Pos|POS|pos",
+                        snore_pattern    = "Snor|SNOR|snor|Sound|SOUND",
+                        pulse_pattern    = "Pulse|PULSE|Pleth|PLETH|H\\.R|(^|[^A-Za-z])D?HR($|[^A-Za-z])") {
   stopifnot(inherits(edf, "mrpheus_edf"))
 
   labels <- edf$channels$label
@@ -149,7 +154,7 @@ prepare_psg <- function(edf,
 
   ref_sig           <- edf$signals[[ref_label]]$signal
   ref_sr            <- channel_map$sample_rate[channel_map$label == ref_label]
-  samples_per_epoch <- epoch_s * ref_sr
+  samples_per_epoch <- as.integer(round(epoch_s * ref_sr))
   n_epochs          <- floor(length(ref_sig) / samples_per_epoch)
 
   cli::cli_alert_info(
@@ -160,9 +165,8 @@ prepare_psg <- function(edf,
     lapply(stats::setNames(labels, labels), function(lbl) {
       sig        <- edf$signals[[lbl]]$signal
       sr         <- channel_map$sample_rate[channel_map$label == lbl]
-      ep_samples <- epoch_s * sr
-      ep_start   <- (i - 1L) * ep_samples + 1L
-      sig[ep_start:(ep_start + ep_samples - 1L)]
+      ep_samples <- as.integer(round(epoch_s * sr))   # whole samples, as the detectors use
+      sig[(i - 1L) * ep_samples + seq_len(ep_samples)]
     })
   })
 
@@ -193,6 +197,8 @@ print.mrpheus_psg <- function(x, ...) {
 # (the inverse of the segmentation in prepare_psg()). Stops when the channel is
 # missing from an epoch or the epochs do not hold a whole number of samples.
 .psg_signal <- function(psg, channel) {
+  if (!channel %in% psg$channel_map$label)
+    cli::cli_abort("Channel {.val {channel}} is not in the channel map of this recording.")
   sr  <- psg$channel_map$sample_rate[psg$channel_map$label == channel]
   spe <- as.integer(round(psg$epoch_s * sr))
   sig <- unlist(lapply(psg$epochs, function(e) e[[channel]]), use.names = FALSE)

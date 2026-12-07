@@ -109,6 +109,9 @@ compute_slow_oscillations <- function(psg,
       psg$channel_map$type == "EEG" & !psg$channel_map$bad
     ][1]
   }
+  if (!channel %in% psg$channel_map$label) {
+    cli::cli_abort("Channel {.val {channel}} is not in the channel map of this recording.")
+  }
 
   sr       <- psg$channel_map$sample_rate[psg$channel_map$label == channel]
   n_epochs <- length(psg$epochs)
