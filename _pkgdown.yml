@@ -153,8 +153,8 @@ home:
     Raw physiological signal analysis for biological rhythms research.
     Ingestion and feature extraction for polysomnography (EDF/EDF+),
     MRI-concurrent physiological logs (Philips PMU), and EEG. Covers
-    cardiac rhythm (QRS detection, HRV), respiratory rhythm (apnoea
-    detection), and neural oscillations (spindles, slow oscillations,
+    cardiac rhythm (QRS detection, HRV; HRV by sleep stage is experimental),
+    respiratory rhythm (apnoea detection, experimental), and neural oscillations (spindles, slow oscillations,
     automatic AASM sleep staging). Part of the Circadia Lab R ecosystem
     at Northumbria University.
   links:

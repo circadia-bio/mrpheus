@@ -23,3 +23,6 @@ Numeric scalar. ODI (desaturations per hour).
 Calculates the ODI (number of >= 3\% SpO2 desaturations per hour of sleep)
 from the SpO2 channel.
 }
+\details{
+\strong{Experimental.} Not implemented yet: the function warns and returns \code{NA}.
+}

@@ -7,13 +7,15 @@
 prepare_psg(
   edf,
   epoch_s = 30,
-  eeg_pattern = "EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz",
+  eeg_pattern =
+    "EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz|Fp1|Fp2|Fz|Cz|P3|P4|F7|F8|T3|T4|T5|T6|T7|T8|P7|P8",
   eog_pattern = "EOG|ROC|LOC",
   emg_pattern = "EMG|chin|Chin",
   ecg_pattern = "ECG|EKG",
   resp_pattern = "Thor|Abdo|Flow|SpO2|airflow",
   flat_threshold = 1e-06,
-  airflow_pattern = "Flow|flow|FLOW|Nasal|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
+  airflow_pattern =
+    "Flow|flow|FLOW|Nasal|nasal|NASAL|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
   spo2_pattern = "SpO2|SPO2|SaO2|SAO2",
   effort_pattern = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt|RIP",
   leg_emg_pattern = "Leg|LEG|Tib|PLM",
@@ -28,8 +30,9 @@ prepare_psg(
 \item{epoch_s}{Numeric. Epoch length in seconds. Default \code{30} (standard
 AASM epoch).}
 
-\item{eeg_pattern}{Character. Regex pattern to identify EEG channels.
-Default \code{"EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz"}.}
+\item{eeg_pattern}{Character. Regex pattern to identify EEG channels (the label
+\code{"EEG"} or a 10-20 electrode name; reference electrodes such as \code{A1} and \code{A2}
+are not matched). Default \code{"EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz|Fp1|Fp2|Fz|Cz|P3|P4|F7|F8|T3|T4|T5|T6|T7|T8|P7|P8"}.}
 
 \item{eog_pattern}{Character. Regex pattern to identify EOG channels.
 Default \code{"EOG|ROC|LOC"}.}
@@ -48,7 +51,7 @@ flat/bad. Default \code{1e-6}.}
 
 \item{airflow_pattern}{Character. Regex pattern to identify airflow channels
 (nasal pressure, thermistor, flow). Default
-\code{"Flow|flow|FLOW|Nasal|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"}.}
+\code{"Flow|flow|FLOW|Nasal|nasal|NASAL|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"}.}
 
 \item{spo2_pattern}{Character. Regex pattern to identify oxygen saturation
 channels. Default \code{"SpO2|SPO2|SaO2|SAO2"}.}
@@ -90,18 +93,18 @@ before any downstream analyses (spectral, event detection, staging).
 }
 \details{
 A channel gets the first type whose pattern matches its label (matching is
-case sensitive), in this order: \code{SPO2}, \code{EEG}, \code{EOG}, \code{EMG}, \code{ECG}, \code{AIRFLOW},
-\code{EFFORT}, \code{LEG_EMG}, \code{POSITION}, \code{SNORE}, \code{PULSE}, \code{RESP}, and \code{OTHER} when
+case sensitive), in this order: \code{SPO2}, \code{EEG}, \code{EOG}, \code{LEG_EMG}, \code{EMG}, \code{ECG},
+\code{AIRFLOW}, \code{EFFORT}, \code{POSITION}, \code{SNORE}, \code{PULSE}, \code{RESP}, and \code{OTHER} when
 none matches.
 
 \code{SPO2} comes first because \code{eeg_pattern} contains \code{"O2"}, which every
 common oximetry label (\code{"SpO2"}, \code{"SaO2"}) contains too; tested after \code{EEG}
-those labels would be typed \code{EEG}. The four older types keep their place
-ahead of the new ones, so a label that matched \code{EEG}, \code{EOG}, \code{EMG} or \code{ECG}
-before still does, with one exception: a label that matches \code{spo2_pattern}.
-In particular a leg EMG label that also matches \code{emg_pattern} (for example
-\code{"EMG Leg"}) stays \code{EMG}; give \code{emg_pattern} a narrower value, for example
-\code{"chin|Chin"}, to have it typed \code{LEG_EMG}.
+those labels would be typed \code{EEG}. \code{LEG_EMG} comes before \code{EMG} so that a leg
+EMG label that also contains \code{"EMG"} (for example \code{"EMG Leg"}) is typed
+\code{LEG_EMG}; \code{\link[=stage_epochs]{stage_epochs()}} takes the first non-bad \code{EMG} channel as
+the chin EMG, so it then no longer picks a leg channel. A chin EMG label that
+contains \code{"Leg"}, \code{"LEG"}, \code{"Tib"} or \code{"PLM"} needs a changed
+\code{leg_emg_pattern}.
 
 \code{RESP} is the fallback: a label that matches \code{resp_pattern} but none of the
 patterns above. With the default patterns every label that \code{resp_pattern}

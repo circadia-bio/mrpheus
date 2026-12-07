@@ -46,3 +46,7 @@ Extracts R-peak positions from the ECG channel, computes standard time- and
 frequency-domain heart rate variability (HRV) metrics, and stratifies results
 by sleep stage.
 }
+\details{
+\strong{Experimental.} Not implemented yet: the function finds the ECG channel,
+warns, and returns one row of \code{NA} values.
+}

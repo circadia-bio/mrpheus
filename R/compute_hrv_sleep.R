@@ -4,6 +4,9 @@
 #' frequency-domain heart rate variability (HRV) metrics, and stratifies results
 #' by sleep stage.
 #'
+#' **Experimental.** Not implemented yet: the function finds the ECG channel,
+#' warns, and returns one row of `NA` values.
+#'
 #' @param psg An `mrpheus_psg` object from [mrpheus::prepare_psg()].
 #' @param staging Tibble from [mrpheus::stage_epochs()] or `NULL`. If `NULL`,
 #'   HRV is computed across all epochs without stage stratification.

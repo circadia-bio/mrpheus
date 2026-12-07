@@ -21,8 +21,8 @@ A list of class \code{mrpheus_edf} with components:
 \item{header}{Data frame. Recording metadata (patient info, start time,
 number of signals, etc.).}
 \item{signals}{Named list of numeric vectors, one per channel.}
-\item{channels}{Data frame. Channel-level metadata: label, sample rate,
-physical min/max, digital min/max, transducer type, prefiltering.}
+\item{channels}{Data frame. Channel-level metadata: \code{label},
+\code{sample_rate}, \code{phys_min}, \code{phys_max}, \code{transducer} and \code{prefilter}.}
 \item{duration_s}{Numeric. Total recording duration in seconds.}
 \item{path}{Character. Resolved path to the source file.}
 }

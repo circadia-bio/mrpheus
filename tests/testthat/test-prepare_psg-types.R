@@ -31,11 +31,11 @@
 
 test_that("labels that match no new pattern are typed as before", {
   labels <- c("EEG Fpz-Cz", "C4-A1", "EOG horizontal", "ROC", "LOC", "EMG submental", "Chin1",
-              "ECG", "EKG II", "Resp oro-nasal", "Temp rectal", "Marker", "Event marker", "Lights")
+              "ECG", "EKG II", "Respiration", "Temp rectal", "Marker", "Event marker", "Lights")
   expect_equal(unname(.types(labels)), .old_type(labels))
   # also with the old patterns changed
-  expect_equal(unname(.types(labels, resp_pattern = "oro-nasal", eeg_pattern = "EEG|C4")),
-               .old_type(labels, resp = "oro-nasal", eeg = "EEG|C4"))
+  expect_equal(unname(.types(labels, resp_pattern = "Respiration", eeg_pattern = "EEG|C4")),
+               .old_type(labels, resp = "Respiration", eeg = "EEG|C4"))
 })
 
 test_that("the whole result is unchanged for a recording with only old types", {
@@ -88,17 +88,34 @@ test_that("SpO2 labels are SPO2, not EEG, although eeg_pattern contains 'O2'", {
   expect_equal(unname(.types(c("O2-A1", "EEG O2"))), c("EEG", "EEG"))
 })
 
-test_that("the older four types keep their place ahead of the new ones", {
-  # "EMG Leg" matches emg_pattern first and stays EMG; narrowing emg_pattern frees it
-  expect_equal(unname(.types("EMG Leg")), "EMG")
-  expect_equal(unname(.types("EMG Leg", emg_pattern = "chin|Chin")), "LEG_EMG")
+test_that("a leg EMG label that also contains EMG is LEG_EMG, a chin EMG stays EMG", {
+  expect_equal(unname(.types(c("EMG Leg", "Leg EMG", "EMG Tib", "EMG chin", "EMG submental", "EMG"))),
+               c("LEG_EMG", "LEG_EMG", "LEG_EMG", "EMG", "EMG", "EMG"))
+  # a chin label that contains a leg word needs a narrower leg pattern
+  expect_equal(unname(.types("PLM chin EMG")), "LEG_EMG")
+  expect_equal(unname(.types("PLM chin EMG", leg_emg_pattern = "Leg")), "EMG")
+})
+
+test_that("the older types keep their place ahead of AIRFLOW and the other new ones", {
   expect_equal(unname(.types("ECG Pulse")), "ECG")
+  expect_equal(unname(.types("EEG Flow")), "EEG")
+})
+
+test_that("10-20 electrode names are EEG, reference electrodes are not", {
+  e <- c("Fp1", "Fp2", "Fz", "Cz", "P3", "P4", "F7", "F8", "T3", "T4", "T5", "T6", "T7", "T8", "P7", "P8")
+  expect_equal(unname(.types(e)), rep("EEG", length(e)))
+  expect_equal(unname(.types(c("A1", "A2", "M1", "M2"))), rep("OTHER", 4))
+  expect_equal(unname(.types(c("Fp1:A2", "T3-A1"))), c("EEG", "EEG"))
+})
+
+test_that("nasal and oro-nasal flow labels are AIRFLOW", {
+  expect_equal(unname(.types(c("Resp oro-nasal", "nasal pressure", "NASAL", "Nasal Pressure"))), rep("AIRFLOW", 4))
 })
 
 test_that("RESP is the fallback for a label only resp_pattern matches", {
-  expect_equal(unname(.types("Resp oro-nasal", resp_pattern = "Resp")), "RESP")
-  expect_equal(unname(.types(c("Resp oro-nasal", "Flow"), resp_pattern = "Resp|Flow")), c("RESP", "AIRFLOW"))
-  expect_equal(unname(.types("Resp oro-nasal")), "OTHER")               # default pattern does not match it
+  expect_equal(unname(.types("Respiration", resp_pattern = "Resp")), "RESP")
+  expect_equal(unname(.types(c("Respiration", "Flow"), resp_pattern = "Resp|Flow")), c("RESP", "AIRFLOW"))
+  expect_equal(unname(.types("Respiration")), "OTHER")                  # default pattern does not match it
 })
 
 test_that("the new pattern arguments change what is matched", {

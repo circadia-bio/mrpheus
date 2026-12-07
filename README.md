@@ -15,7 +15,7 @@
 
 ## 📖 What is mrpheus?
 
-`mrpheus` is the raw signal layer of the [Circadia Lab](https://github.com/circadia-bio) R ecosystem. It ingests and processes multi-modal physiological recordings — polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG — and extracts features across three biological rhythm domains: **cardiac** (QRS detection, HRV), **respiratory** (apnoea detection, respiratory metrics), and **neural** (sleep spindles, slow oscillations, automatic AASM sleep staging).
+`mrpheus` is the raw signal layer of the [Circadia Lab](https://github.com/circadia-bio) R ecosystem. It ingests and processes multi-modal physiological recordings — polysomnography (EDF/EDF+), MRI-concurrent physiological logs (Philips PMU), and EEG — and extracts features across three biological rhythm domains: **cardiac** (QRS detection, HRV; HRV by sleep stage is experimental), **respiratory** (apnoea detection, respiratory metrics; apnoea detection and the oxygen desaturation index are experimental), and **neural** (sleep spindles, slow oscillations, automatic AASM sleep staging).
 
 Staged hypnograms and derived metrics pass downstream to `hypnor` and `syncR` for cross-modal linking.
 

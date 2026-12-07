@@ -16,8 +16,8 @@
 #'   \item{header}{Data frame. Recording metadata (patient info, start time,
 #'     number of signals, etc.).}
 #'   \item{signals}{Named list of numeric vectors, one per channel.}
-#'   \item{channels}{Data frame. Channel-level metadata: label, sample rate,
-#'     physical min/max, digital min/max, transducer type, prefiltering.}
+#'   \item{channels}{Data frame. Channel-level metadata: `label`,
+#'     `sample_rate`, `phys_min`, `phys_max`, `transducer` and `prefilter`.}
 #'   \item{duration_s}{Numeric. Total recording duration in seconds.}
 #'   \item{path}{Character. Resolved path to the source file.}
 #' }
@@ -48,10 +48,10 @@ read_edf <- function(path, channels = NULL, only_header = FALSE) {
   ch_meta <- tibble::tibble(
     label       = hdr$sHeaders$label,
     sample_rate = hdr$sHeaders$sRate,
-    phys_min    = hdr$sHeaders$physicalMinimum,
-    phys_max    = hdr$sHeaders$physicalMaximum,
+    phys_min    = hdr$sHeaders$physicalMin,
+    phys_max    = hdr$sHeaders$physicalMax,
     transducer  = hdr$sHeaders$transducerType,
-    prefilter   = hdr$sHeaders$prefiltering
+    prefilter   = hdr$sHeaders$preFilter
   )
 
   if (!is.null(channels)) {
@@ -63,7 +63,7 @@ read_edf <- function(path, channels = NULL, only_header = FALSE) {
       header     = hdr,
       signals    = sigs,
       channels   = ch_meta,
-      duration_s = hdr$recordedPeriod * hdr$nrOfRecords,
+      duration_s = hdr$nRecords * hdr$recordDuration,
       path       = normalizePath(path)
     ),
     class = "mrpheus_edf"

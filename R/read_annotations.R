@@ -50,6 +50,9 @@ read_annotations <- function(path, format = c("auto", "nsrr_xml", "edf_plus")) {
   if (!file.exists(path)) {
     cli::cli_abort("File not found: {.path {path}}")
   }
+  if (isTRUE(file.size(path) == 0)) {
+    cli::cli_abort("{.path {path}} is empty.")
+  }
   if (format == "auto") {
     format <- if (grepl("\\.xml$", path, ignore.case = TRUE)) {
       "nsrr_xml"
@@ -101,6 +104,9 @@ read_annotations <- function(path, format = c("auto", "nsrr_xml", "edf_plus")) {
 
 .read_nsrr_events <- function(path) {
   txt <- paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  if (!grepl("<", txt, fixed = TRUE)) {
+    cli::cli_abort("{.path {path}} does not look like XML.")
+  }
   txt <- gsub("(?s)<!--.*?-->", "", txt, perl = TRUE)
   blocks <- regmatches(
     txt, gregexpr("(?s)<ScoredEvent(?:\\s[^>]*)?>.*?</ScoredEvent>", txt, perl = TRUE)
@@ -126,7 +132,13 @@ read_annotations <- function(path, format = c("auto", "nsrr_xml", "edf_plus")) {
 }
 
 .read_edfplus_events <- function(path) {
-  hdr <- edfReader::readEdfHeader(path)
+  hdr <- tryCatch(
+    edfReader::readEdfHeader(path),
+    error = function(e) {
+      msg <- conditionMessage(e)
+      cli::cli_abort(c("Could not read {.path {path}} as an EDF file.", "x" = "{msg}"), parent = e)
+    }
+  )
   if (!isTRUE(hdr$isPlus)) {
     cli::cli_abort("{.path {path}} is not an EDF+ file, so it has no annotations.")
   }

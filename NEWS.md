@@ -15,12 +15,25 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
   the default `resp_pattern` matches now has a more specific type.
 * **`SpO2` was typed EEG, not RESP.** `eeg_pattern` contains `"O2"`, which `"SpO2"`, `"SaO2"`
   and `"SPO2"` contain too, and EEG was tested first. `SPO2` is now tested first, so these
-  labels are typed `SPO2`. This is the one change to existing types: a recording with an
-  oximetry channel no longer has it in the default EEG channels of `compute_band_power()`,
-  `detect_artifacts()`, `correct_eog_*()`, `preprocess_psg()` and `stage_epochs()`. Every label
-  that matches none of the new patterns is typed exactly as before, and `EEG`, `EOG`, `EMG` and
-  `ECG` keep their place ahead of the other new types, so a label such as `"EMG Leg"` stays `EMG`
-  (narrow `emg_pattern` to type it `LEG_EMG`).
+  labels are typed `SPO2`. A recording with an oximetry channel no longer has it in the default
+  EEG channels of `compute_band_power()`, `detect_artifacts()`, `correct_eog_*()`,
+  `preprocess_psg()` and `stage_epochs()`.
+* Three more changes to existing types, all in `prepare_psg()`:
+  * `LEG_EMG` is tested before `EMG`, so a leg EMG label that also contains `"EMG"` (for example
+    `"EMG Leg"`) is typed `LEG_EMG`. `stage_epochs()` takes the first non-bad `EMG` channel as the
+    chin EMG, so it no longer picks a leg channel listed before the chin channel. A chin EMG
+    label containing `"Leg"`, `"LEG"`, `"Tib"` or `"PLM"` needs a changed `leg_emg_pattern`.
+  * `eeg_pattern` also matches `Fp1`, `Fp2`, `Fz`, `Cz`, `P3`, `P4`, `F7`, `F8`, `T3` to `T8`,
+    `P7` and `P8`, which were typed `OTHER`. These channels now join the default EEG channels of
+    the functions above, `preprocess_psg()` band-passes them as EEG, and `stage_epochs()` takes
+    the first EEG channel in the file, which can now be one of them. Reference electrodes such
+    as `A1` and `A2` stay `OTHER`.
+  * `airflow_pattern` also matches `nasal` and `NASAL`, so a label such as Sleep-EDF's
+    `"Resp oro-nasal"` is `AIRFLOW`; it was `OTHER`.
+
+  Apart from these and the `SPO2` change, a label that matches none of the new patterns is typed
+  exactly as before. Calls that pass their own `eeg_pattern`, `eog_pattern` and `emg_pattern`
+  (as hypnos does) are unaffected by the wider default.
 * `detect_apneas()` takes its default airflow channel from the first non-bad `AIRFLOW` channel,
   else the first non-bad `RESP` channel, and never an `SPO2` or `EFFORT` channel. It used to take
   the first `RESP` channel, which could be oximetry or an effort belt. It is still a stub.
@@ -30,18 +43,29 @@ Groundwork for respiratory, arousal and limb-movement metrics. No detector is ad
   returned as the file gives it; NSRR sleep stage events are rows like any other. XML is read
   with base R, so there is no new dependency.
 * `detect_apneas()`, `compute_odi()` and `compute_hrv_sleep()` are marked experimental in the
-  README, `DESCRIPTION` and the pkgdown reference page: they are stubs, as they were. No
-  behaviour change.
+  README, `DESCRIPTION`, the pkgdown reference and home pages, and their help pages: they are
+  stubs, as they were. No behaviour change.
+* Fix: `read_edf()` asked edfReader for `physicalMinimum`, `physicalMaximum` and `prefiltering`,
+  which are named `physicalMin`, `physicalMax` and `preFilter`, so `$channels` silently lacked
+  `phys_min`, `phys_max` and `prefilter`; they are there now. `$duration_s` was `numeric(0)`
+  because it used `hdr$nrOfRecords`, which does not exist; it is now `hdr$nRecords * hdr$recordDuration`.
+  The `$channels` documentation lists the columns it has (it also named digital min and max,
+  which were never there).
+* `read_annotations()` says so when a file is empty, is not XML, or has an EDF header it cannot
+  read, instead of failing inside edfReader with a message such as "missing value where
+  TRUE/FALSE needed".
 * Internal: `.psg_signal()` rebuilds the continuous signal of a channel from `psg$epochs`.
   `compute_spindles()` and `compute_slow_oscillations()` each had the same lines and now call it;
   their output and their parity tests are unchanged.
 * Documentation: `?prepare_psg` describes the order of the rules and how to check and override
   the types; the getting-started vignette lists the types and shows the new patterns; the printed
-  channel table in the sleep-staging vignette showed `Resp oro-nasal` as `RESP`, but no default
-  pattern matches that label, so it is `OTHER`, and the vignette now says so.
+  channel table in the sleep-staging vignette showed `Resp oro-nasal` as `RESP`, which no default
+  gave; it now shows `AIRFLOW`, which the new default does.
 * Tests: `test-prepare_psg-types.R` (old labels typed as before, each new type, the order of the
-  rules, the pattern arguments, the airflow default, the three stubs, `.psg_signal()`) and
-  `test-read_annotations.R` (synthetic NSRR XML in both layouts and a synthetic EDF+ file).
+  rules, the pattern arguments, the airflow default, the three stubs, `.psg_signal()`),
+  `test-read_annotations.R` (synthetic NSRR XML in both layouts, a synthetic EDF+ file, and the
+  error messages) and `test-read_edf.R` (channel table and duration); a shared writer for tiny
+  EDF+ files is in `helper-edfplus.R`.
   Putting each new rule back out one at a time makes a test fail. All fixtures are synthetic.
 
 ### 🫁 New functions: `compute_spo2()` and `summarise_spo2()`

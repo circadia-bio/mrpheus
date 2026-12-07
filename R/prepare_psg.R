@@ -8,8 +8,9 @@
 #' @param edf An `mrpheus_edf` object from [mrpheus::read_edf()].
 #' @param epoch_s Numeric. Epoch length in seconds. Default `30` (standard
 #'   AASM epoch).
-#' @param eeg_pattern Character. Regex pattern to identify EEG channels.
-#'   Default `"EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz"`.
+#' @param eeg_pattern Character. Regex pattern to identify EEG channels (the label
+#'   `"EEG"` or a 10-20 electrode name; reference electrodes such as `A1` and `A2`
+#'   are not matched). Default `"EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz|Fp1|Fp2|Fz|Cz|P3|P4|F7|F8|T3|T4|T5|T6|T7|T8|P7|P8"`.
 #' @param eog_pattern Character. Regex pattern to identify EOG channels.
 #'   Default `"EOG|ROC|LOC"`.
 #' @param emg_pattern Character. Regex pattern to identify EMG channels.
@@ -22,7 +23,7 @@
 #'   flat/bad. Default `1e-6`.
 #' @param airflow_pattern Character. Regex pattern to identify airflow channels
 #'   (nasal pressure, thermistor, flow). Default
-#'   `"Flow|flow|FLOW|Nasal|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"`.
+#'   `"Flow|flow|FLOW|Nasal|nasal|NASAL|Therm|Cannula|New ?Air|NEW ?AIR|New A/F"`.
 #' @param spo2_pattern Character. Regex pattern to identify oxygen saturation
 #'   channels. Default `"SpO2|SPO2|SaO2|SAO2"`.
 #' @param effort_pattern Character. Regex pattern to identify respiratory effort
@@ -39,18 +40,18 @@
 #'
 #' @details
 #' A channel gets the first type whose pattern matches its label (matching is
-#' case sensitive), in this order: `SPO2`, `EEG`, `EOG`, `EMG`, `ECG`, `AIRFLOW`,
-#' `EFFORT`, `LEG_EMG`, `POSITION`, `SNORE`, `PULSE`, `RESP`, and `OTHER` when
+#' case sensitive), in this order: `SPO2`, `EEG`, `EOG`, `LEG_EMG`, `EMG`, `ECG`,
+#' `AIRFLOW`, `EFFORT`, `POSITION`, `SNORE`, `PULSE`, `RESP`, and `OTHER` when
 #' none matches.
 #'
 #' `SPO2` comes first because `eeg_pattern` contains `"O2"`, which every
 #' common oximetry label (`"SpO2"`, `"SaO2"`) contains too; tested after `EEG`
-#' those labels would be typed `EEG`. The four older types keep their place
-#' ahead of the new ones, so a label that matched `EEG`, `EOG`, `EMG` or `ECG`
-#' before still does, with one exception: a label that matches `spo2_pattern`.
-#' In particular a leg EMG label that also matches `emg_pattern` (for example
-#' `"EMG Leg"`) stays `EMG`; give `emg_pattern` a narrower value, for example
-#' `"chin|Chin"`, to have it typed `LEG_EMG`.
+#' those labels would be typed `EEG`. `LEG_EMG` comes before `EMG` so that a leg
+#' EMG label that also contains `"EMG"` (for example `"EMG Leg"`) is typed
+#' `LEG_EMG`; [mrpheus::stage_epochs()] takes the first non-bad `EMG` channel as
+#' the chin EMG, so it then no longer picks a leg channel. A chin EMG label that
+#' contains `"Leg"`, `"LEG"`, `"Tib"` or `"PLM"` needs a changed
+#' `leg_emg_pattern`.
 #'
 #' `RESP` is the fallback: a label that matches `resp_pattern` but none of the
 #' patterns above. With the default patterns every label that `resp_pattern`
@@ -89,13 +90,13 @@
 #' }
 prepare_psg <- function(edf,
                         epoch_s        = 30,
-                        eeg_pattern    = "EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz",
+                        eeg_pattern    = "EEG|C3|C4|F3|F4|O1|O2|Fpz|Pz|Fp1|Fp2|Fz|Cz|P3|P4|F7|F8|T3|T4|T5|T6|T7|T8|P7|P8",
                         eog_pattern    = "EOG|ROC|LOC",
                         emg_pattern    = "EMG|chin|Chin",
                         ecg_pattern    = "ECG|EKG",
                         resp_pattern   = "Thor|Abdo|Flow|SpO2|airflow",
                         flat_threshold = 1e-6,
-                        airflow_pattern  = "Flow|flow|FLOW|Nasal|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
+                        airflow_pattern  = "Flow|flow|FLOW|Nasal|nasal|NASAL|Therm|Cannula|New ?Air|NEW ?AIR|New A/F",
                         spo2_pattern     = "SpO2|SPO2|SaO2|SAO2",
                         effort_pattern   = "Thor|THOR|Abdo|ABDO|Chest|Effort|Belt|RIP",
                         leg_emg_pattern  = "Leg|LEG|Tib|PLM",
@@ -110,11 +111,11 @@ prepare_psg <- function(edf,
     grepl(spo2_pattern,     labels, ignore.case = FALSE) ~ "SPO2",
     grepl(eeg_pattern,      labels, ignore.case = FALSE) ~ "EEG",
     grepl(eog_pattern,      labels, ignore.case = FALSE) ~ "EOG",
+    grepl(leg_emg_pattern,  labels, ignore.case = FALSE) ~ "LEG_EMG",   # before EMG: "EMG Leg"
     grepl(emg_pattern,      labels, ignore.case = FALSE) ~ "EMG",
     grepl(ecg_pattern,      labels, ignore.case = FALSE) ~ "ECG",
     grepl(airflow_pattern,  labels, ignore.case = FALSE) ~ "AIRFLOW",
     grepl(effort_pattern,   labels, ignore.case = FALSE) ~ "EFFORT",
-    grepl(leg_emg_pattern,  labels, ignore.case = FALSE) ~ "LEG_EMG",
     grepl(position_pattern, labels, ignore.case = FALSE) ~ "POSITION",
     grepl(snore_pattern,    labels, ignore.case = FALSE) ~ "SNORE",
     grepl(pulse_pattern,    labels, ignore.case = FALSE) ~ "PULSE",

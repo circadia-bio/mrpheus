@@ -5,6 +5,9 @@
 #' 2012/2017 criteria: >= 90% signal reduction for >= 10 s (apnea), or >= 30%
 #' reduction with >= 3% SpO2 desaturation or arousal for >= 10 s (hypopnea).
 #'
+#' **Experimental.** Detection is not implemented yet: the function finds the
+#' airflow channel, warns, and returns an empty events table with zero counts.
+#'
 #' @param psg An `mrpheus_psg` object from [mrpheus::prepare_psg()].
 #' @param airflow_channel Character. Airflow channel label (e.g. nasal pressure
 #'   or thermistor). If `NULL` (default), the first non-bad AIRFLOW channel is
@@ -87,6 +90,8 @@ compute_ahi <- function(events, tst_hours) {
 #'
 #' Calculates the ODI (number of >= 3% SpO2 desaturations per hour of sleep)
 #' from the SpO2 channel.
+#'
+#' **Experimental.** Not implemented yet: the function warns and returns `NA`.
 #'
 #' @param psg An `mrpheus_psg` object from [mrpheus::prepare_psg()].
 #' @param spo2_channel Character. SpO2 channel label.

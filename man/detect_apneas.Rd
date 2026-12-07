@@ -49,6 +49,10 @@ returning event-level metadata and summary indices. Detection follows AASM
 2012/2017 criteria: >= 90\% signal reduction for >= 10 s (apnea), or >= 30\%
 reduction with >= 3\% SpO2 desaturation or arousal for >= 10 s (hypopnea).
 }
+\details{
+\strong{Experimental.} Detection is not implemented yet: the function finds the
+airflow channel, warns, and returns an empty events table with zero counts.
+}
 \seealso{
 \code{\link[=compute_ahi]{compute_ahi()}}, \code{\link[=compute_odi]{compute_odi()}}
 }

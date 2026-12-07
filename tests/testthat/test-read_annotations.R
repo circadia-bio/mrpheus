@@ -3,36 +3,6 @@
 # read_annotations(): NSRR XML and EDF+ annotations to a tibble of onset_s,
 # duration_s and type. Small synthetic files written here; no participant data.
 
-.fld <- function(x, n) sprintf(paste0("%-", n, "s"), substr(as.character(x), 1, n))
-
-# A minimal EDF+ file: one ordinary signal and one "EDF Annotations" signal.
-# `tals` has one string per data record; "~" stands for the NUL that ends a TAL.
-.write_edfplus <- function(path, tals, record_s = 30, ann_samples = 60, plus = TRUE) {
-  nrec <- length(tals)
-  ns   <- 2L
-  hdr <- paste0(
-    .fld("0", 8), .fld("X X X X", 80), .fld("Startdate 01-JAN-2026 X X X", 80),
-    .fld("01.01.26", 8), .fld("00.00.00", 8), .fld(256 + ns * 256, 8),
-    .fld(if (plus) "EDF+C" else "", 44), .fld(nrec, 8), .fld(record_s, 8), .fld(ns, 4)
-  )
-  sh <- paste0(
-    .fld("EEG C3", 16), .fld(if (plus) "EDF Annotations" else "EEG C4", 16),
-    .fld("", 80), .fld("", 80), .fld("uV", 8), .fld("", 8),
-    .fld("-100", 8), .fld("-1", 8), .fld("100", 8), .fld("1", 8),
-    .fld("-32768", 8), .fld("-32768", 8), .fld("32767", 8), .fld("32767", 8),
-    .fld("", 80), .fld("", 80), .fld("4", 8), .fld(ann_samples, 8),
-    .fld("", 32), .fld("", 32)
-  )
-  con <- file(path, "wb"); on.exit(close(con))
-  writeBin(charToRaw(hdr), con); writeBin(charToRaw(sh), con)
-  for (i in seq_len(nrec)) {
-    writeBin(as.integer(c(0, 100, -100, 0)), con, size = 2, endian = "little")
-    ann <- charToRaw(tals[[i]]); ann[ann == charToRaw("~")] <- as.raw(0)
-    writeBin(c(ann, raw(ann_samples * 2 - length(ann))), con)
-  }
-  invisible(path)
-}
-
 .xml_file <- function(body, root = "PSGAnnotation", ext = ".xml") {
   f <- tempfile(fileext = ext)
   writeLines(c('<?xml version="1.0" encoding="UTF-8" standalone="no"?>',
@@ -179,6 +149,28 @@ test_that("format = 'auto' follows the extension, and an unknown one needs `form
   odd <- tempfile(fileext = ".dat"); file.copy(x, odd)
   expect_error(read_annotations(odd), "format")
   expect_equal(nrow(suppressMessages(read_annotations(odd, "nsrr_xml"))), 3L)
+})
+
+test_that("an empty file is refused in either format, with a clear message", {
+  for (ext in c(".xml", ".edf")) {
+    f <- tempfile(fileext = ext); file.create(f)
+    expect_error(read_annotations(f), "is empty")
+  }
+  f <- tempfile(fileext = ".dat"); file.create(f)
+  expect_error(read_annotations(f, "nsrr_xml"), "is empty")
+  expect_error(read_annotations(f, "edf_plus"), "is empty")
+})
+
+test_that("a file that is not EDF is refused as such, and a truncated header is reported", {
+  txt <- tempfile(fileext = ".edf"); writeLines("this is not an EDF file, only some text", txt)
+  expect_error(read_annotations(txt), "Could not read .* as an EDF file")
+  cut <- tempfile(fileext = ".edf"); writeBin(c(charToRaw("0       "), as.raw(rep(32, 100))), cut)
+  expect_error(read_annotations(cut), "Could not read .* as an EDF file")
+})
+
+test_that("a file that is not XML is refused", {
+  f <- tempfile(fileext = ".xml"); writeLines("plain text, no markup at all", f)
+  expect_error(read_annotations(f), "does not look like XML")
 })
 
 test_that("bad input is refused with a message", {
