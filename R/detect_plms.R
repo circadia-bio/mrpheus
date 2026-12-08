@@ -100,10 +100,6 @@ detect_plms <- function(psg,
   if (!length(leg_channels)) {
     cli::cli_abort("No LEG_EMG channel available. Check the `prepare_psg()` channel map.")
   }
-  missing <- setdiff(leg_channels, cm$label)
-  if (length(missing)) {
-    cli::cli_abort("Channel{?s} {.val {missing}} {?is/are} not in the channel map of this recording.")
-  }
   stage <- if (!is.null(staging)) .check_staging(staging, n_epochs) else NULL
 
   # leg movements, leg by leg
@@ -136,7 +132,7 @@ detect_plms <- function(psg,
   }
 
   # not scored near respiratory events, and in sleep only
-  resp <- if (is.null(respiratory_events)) NULL else if (is.data.frame(respiratory_events)) respiratory_events else respiratory_events$events
+  resp <- if (is.null(respiratory_events)) NULL else .events_table(respiratory_events, "respiratory_events", "detect_apneas")
   if (!is.null(resp) && nrow(resp) && nrow(lm)) {
     near <- vapply(seq_len(nrow(lm)), function(i) {
       any(lm$start_s[i] <= resp$end_s + resp_exclusion_s & lm$end_s[i] >= resp$start_s - resp_exclusion_s)
@@ -170,7 +166,7 @@ detect_plms <- function(psg,
     }
   }
 
-  ar_ev <- if (is.null(arousals)) NULL else if (is.data.frame(arousals)) arousals else arousals$events
+  ar_ev <- if (is.null(arousals)) NULL else .events_table(arousals, "arousals", "detect_arousals")
   has_ar <- !is.null(ar_ev) && nrow(ar_ev) > 0L
   arousal <- if (nrow(lm) && has_ar) {
     vapply(seq_len(nrow(lm)), function(i) {
@@ -247,5 +243,5 @@ detect_plms <- function(psg,
   k <- as.integer(k); if (k %% 2L == 0L) k <- k + 1L
   k <- min(k, if (length(y) %% 2L == 1L) length(y) else length(y) - 1L)
   if (k < 3L) return(y)
-  stats::runmed(y, k, endrule = "median")
+  as.numeric(stats::runmed(y, k, endrule = "median"))
 }

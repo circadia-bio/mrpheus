@@ -4,9 +4,11 @@
 
 All of these are **experimental and not validated**: they were written without expert-scored
 recordings, their defaults are untested against human scoring, and each says so once per session.
-**Tests for them are still to be written**; they were checked only by running them on synthetic
-signals with known events. Apart from the tests that pinned the old stubs (removed), the existing
-suite is unchanged.
+They are tested on synthetic signals with known events (`test-detect_apneas.R`,
+`test-summarise_ahi.R`, `test-compute_odi.R`, `test-detect_plms.R`, `test-compute_hrv_sleep.R`, with
+shared fixtures in `helper-resp-fixtures.R`), where each rule put back out one at a time makes a test
+fail; that checks the code does what it says, not that it agrees with human scoring. Apart from the
+tests that pinned the old stubs (removed), the existing suite is unchanged.
 
 * `detect_apneas()` is real. It finds apneas (airflow amplitude down at least 90% from baseline for
   at least 10 s) and hypopneas (down at least 30% for at least 10 s, with a desaturation or an
@@ -39,6 +41,10 @@ suite is unchanged.
   columns `n_beats`, `mean_hr_bpm` and `pnn50_pct`; new arguments `max_rr_change` and
   `min_segment_s`.
 * The README, `DESCRIPTION` and the pkgdown reference say these are implemented and experimental.
+* Fixes made while writing the tests: `summarise_ahi()`, `detect_plms()` and `detect_apneas()` give a
+  clear message when `events`, `respiratory_events` or `arousals` is not the output of the matching
+  function or its events table (it was R's "$ operator is invalid for atomic vectors"), and the
+  internal `.running_median()` no longer returns a stray `k` attribute.
 
 ### ⏰ Phase 1 of the PSG metrics roadmap, step 1: `detect_arousals()` (experimental)
 

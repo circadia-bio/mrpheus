@@ -318,11 +318,21 @@ detect_apneas <- function(psg,
   as.character(staging$stage[match(seq_len(n_epochs), staging$epoch)])
 }
 
+# The events table from a detector's output (the list, or the table itself); stops with a clear
+# message for anything else.
+.events_table <- function(x, arg, from) {
+  ev <- if (is.data.frame(x)) x else if (is.list(x)) x$events else NULL
+  if (!is.data.frame(ev)) {
+    cli::cli_abort("{.arg {arg}} must be the output of {.fn {from}} or its events table.")
+  }
+  ev
+}
+
 # Start times of arousals from detect_arousals() output (list or events table) or NULL.
 .arousal_starts <- function(arousals) {
   if (is.null(arousals)) return(numeric(0))
-  ev <- if (is.data.frame(arousals)) arousals else arousals$events
-  if (is.null(ev) || !"start_s" %in% names(ev)) {
+  ev <- .events_table(arousals, "arousals", "detect_arousals")
+  if (!"start_s" %in% names(ev)) {
     cli::cli_abort("{.arg arousals} must be the output of {.fn detect_arousals} or its events table.")
   }
   as.numeric(ev$start_s)
@@ -395,8 +405,8 @@ summarise_ahi <- function(events,
                           position_channel = NULL,
                           position_codes   = c(right = 0, left = 1, supine = 2, prone = 3),
                           epoch_s          = 30) {
-  ev <- if (is.data.frame(events)) events else events$events
-  if (is.null(ev) || !all(c("epoch", "type") %in% names(ev))) {
+  ev <- .events_table(events, "events", "detect_apneas")
+  if (!all(c("epoch", "type") %in% names(ev))) {
     cli::cli_abort("{.arg events} must be the output of {.fn detect_apneas} or its events table.")
   }
   if (!is.data.frame(staging) || !all(c("epoch", "stage") %in% names(staging))) {
@@ -407,7 +417,6 @@ summarise_ahi <- function(events,
   stage <- as.character(staging$stage[order(staging$epoch)])
   sleep <- !is.na(stage) & stage != "W"
   ev <- ev[ev$type %in% c("apnea", "hypopnea") & ev$epoch >= 1L & ev$epoch <= n, , drop = FALSE]
-  ev <- ev[sleep[ev$epoch], , drop = FALSE]
 
   group_row <- function(name, epoch_mask) {
     hours <- sum(epoch_mask) * epoch_s / 3600
@@ -491,9 +500,6 @@ compute_odi <- function(psg,
                         merge_gap_s     = 3) {
   stopifnot(inherits(psg, "mrpheus_psg"))
   cm <- psg$channel_map
-  if (!spo2_channel %in% cm$label) {
-    cli::cli_abort("Channel {.val {spo2_channel}} is not in the channel map of this recording.")
-  }
   n_epochs <- length(psg$epochs)
   stage <- if (!is.null(staging)) .check_staging(staging, n_epochs) else NULL
   sr <- cm$sample_rate[cm$label == spo2_channel]
