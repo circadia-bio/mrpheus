@@ -33,6 +33,7 @@ The name is spelled as *Mrpheus* but carries a silent **m**, pronounced as *Orph
 - 📊 **Spectral analysis** — `compute_band_power()` (δ/θ/α/σ/β/γ per epoch; reproduces YASA's `bandpower()`), `compute_temporal_bandpower()` (sliding-window band power across the full night), `compute_spectrogram()`
 - 🔁 **Sleep event detection** — `compute_spindles()`, `compute_slow_oscillations()`
 - ⏰ **Arousals** — `detect_arousals()`: AASM arousals on the continuous EEG, with the arousal index (**experimental**: not yet validated against expert scoring)
+- 🔬 **Research metrics** — `compute_swa()` (slow-wave activity by stage, by hour and its decay), `compute_spindle_density()` (with a fast and slow split), `compute_so_spindle_coupling()`, `detect_rems()` (rapid eye movements, REM density, phasic REM), `compute_rswa()` (REM sleep without atonia) and `compute_hypoxic_burden()` (all **experimental**: not yet validated)
 - 🦵 **Limb movements** — `detect_plms()`: leg movements and periodic limb movements by the AASM rules, with PLM and PLM-arousal indices (**experimental**: not yet validated)
 - 🛏️ **Automatic AASM staging** — `stage_epochs()`: pre-trained LightGBM model ported from [YASA](https://github.com/raphaelvallat/yasa) (Vallat & Walker, 2021); reproduces YASA's stages epoch for epoch on the Sleep-EDF night used for testing (see `NEWS.md`)
 - 🫁 **Respiratory metrics** — `detect_apneas()` (apneas and hypopneas by the AASM rules, obstructive, central or mixed when an effort channel exists), `compute_ahi()`, `summarise_ahi()` (AHI by stage and position), `compute_odi()` (**experimental**: not validated against expert scoring)
@@ -62,6 +63,12 @@ mrpheus/
 │   ├── compute_spindles.R          # compute_spindles()
 │   ├── detect_arousals.R           # detect_arousals()
 │   ├── detect_plms.R               # detect_plms()
+│   ├── compute_swa.R               # compute_swa()
+│   ├── compute_spindle_density.R   # compute_spindle_density()
+│   ├── compute_so_spindle_coupling.R # compute_so_spindle_coupling()
+│   ├── detect_rems.R               # detect_rems()
+│   ├── compute_rswa.R              # compute_rswa()
+│   ├── compute_hypoxic_burden.R    # compute_hypoxic_burden()
 │   ├── compute_slow_oscillations.R
 │   ├── compute_hr_signal.R         # compute_hr_signal()
 │   ├── compute_hrv_sleep.R         # compute_hrv_sleep()

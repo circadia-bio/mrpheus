@@ -16,7 +16,9 @@ Description: Raw physiological signal analysis for biological rhythms research.
     PMU), and EEG. Covers cardiac rhythm (QRS detection, HRV; HRV by sleep
     stage is experimental), respiratory rhythm (apnoea and arousal detection,
     respiratory indices; experimental), limb movements (periodic limb
-    movements; experimental), and neural oscillations
+    movements; experimental), research metrics (slow-wave activity, spindle
+    density, slow oscillation-spindle coupling, rapid eye movements, REM sleep
+    without atonia, hypoxic burden; experimental), and neural oscillations
     (sleep spindles, slow oscillations, automatic AASM sleep staging via a
     pre-trained LightGBM model ported from YASA; Vallat & Walker, 2021).
     Exports staged hypnograms to hypnor and derived metrics to syncR.

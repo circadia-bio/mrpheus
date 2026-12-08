@@ -219,6 +219,16 @@ reference:
       - detect_arousals
       - detect_plms
 
+  - title: "Research metrics"
+    desc: "Slow-wave activity and its decay, spindle density, slow oscillation and spindle coupling, rapid eye movements, REM sleep without atonia and hypoxic burden. Experimental: none of these is validated against expert scoring."
+    contents:
+      - compute_swa
+      - compute_spindle_density
+      - compute_so_spindle_coupling
+      - detect_rems
+      - compute_rswa
+      - compute_hypoxic_burden
+
   - title: "Sleep staging"
     desc: "Automatic AASM epoch staging and hypnogram export."
     contents:
