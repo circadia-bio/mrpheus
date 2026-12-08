@@ -6,10 +6,14 @@
 
 All of these are **experimental and not validated**: they were written
 without expert-scored recordings, their defaults are untested against
-human scoring, and each says so once per session. **Tests for them are
-still to be written**; they were checked only by running them on
-synthetic signals with known events. Apart from the tests that pinned
-the old stubs (removed), the existing suite is unchanged.
+human scoring, and each says so once per session. They are tested on
+synthetic signals with known events (`test-detect_apneas.R`,
+`test-summarise_ahi.R`, `test-compute_odi.R`, `test-detect_plms.R`,
+`test-compute_hrv_sleep.R`, with shared fixtures in
+`helper-resp-fixtures.R`), where each rule put back out one at a time
+makes a test fail; that checks the code does what it says, not that it
+agrees with human scoring. Apart from the tests that pinned the old
+stubs (removed), the existing suite is unchanged.
 
 - [`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md)
   is real. It finds apneas (airflow amplitude down at least 90% from
@@ -63,6 +67,15 @@ the old stubs (removed), the existing suite is unchanged.
   `min_segment_s`.
 - The README, `DESCRIPTION` and the pkgdown reference say these are
   implemented and experimental.
+- Fixes made while writing the tests:
+  [`summarise_ahi()`](https://mrpheus.circadia-lab.uk/reference/summarise_ahi.md),
+  [`detect_plms()`](https://mrpheus.circadia-lab.uk/reference/detect_plms.md)
+  and
+  [`detect_apneas()`](https://mrpheus.circadia-lab.uk/reference/detect_apneas.md)
+  give a clear message when `events`, `respiratory_events` or `arousals`
+  is not the output of the matching function or its events table (it was
+  R’s “\$ operator is invalid for atomic vectors”), and the internal
+  `.running_median()` no longer returns a stray `k` attribute.
 
 ### ⏰ Phase 1 of the PSG metrics roadmap, step 1: `detect_arousals()` (experimental)
 
