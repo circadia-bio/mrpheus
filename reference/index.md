@@ -66,6 +66,27 @@ Automatic detection of sleep microstructure events.
 - [`detect_plms()`](https://mrpheus.circadia-lab.uk/reference/detect_plms.md)
   : Detect leg movements and periodic limb movements in sleep
 
+## Research metrics
+
+Slow-wave activity and its decay, spindle density, slow oscillation and
+spindle coupling, rapid eye movements, REM sleep without atonia and
+hypoxic burden. Experimental: none of these is validated against expert
+scoring.
+
+- [`compute_swa()`](https://mrpheus.circadia-lab.uk/reference/compute_swa.md)
+  : Slow-wave activity per stage, per hour and its decay across the
+  night
+- [`compute_spindle_density()`](https://mrpheus.circadia-lab.uk/reference/compute_spindle_density.md)
+  : Spindle density by sleep stage, with a fast and slow split
+- [`compute_so_spindle_coupling()`](https://mrpheus.circadia-lab.uk/reference/compute_so_spindle_coupling.md)
+  : Slow oscillation and spindle coupling
+- [`detect_rems()`](https://mrpheus.circadia-lab.uk/reference/detect_rems.md)
+  : Detect rapid eye movements and REM density
+- [`compute_rswa()`](https://mrpheus.circadia-lab.uk/reference/compute_rswa.md)
+  : REM sleep without atonia (RSWA) from the chin EMG
+- [`compute_hypoxic_burden()`](https://mrpheus.circadia-lab.uk/reference/compute_hypoxic_burden.md)
+  : Sleep apnea-specific hypoxic burden
+
 ## Sleep staging
 
 Automatic AASM epoch staging and hypnogram export.

@@ -203,6 +203,7 @@
 <li>🔁 <strong>Sleep event detection</strong> — <code><a href="reference/compute_spindles.html">compute_spindles()</a></code>, <code><a href="reference/compute_slow_oscillations.html">compute_slow_oscillations()</a></code>
 </li>
 <li>⏰ <strong>Arousals</strong> — <code><a href="reference/detect_arousals.html">detect_arousals()</a></code>: AASM arousals on the continuous EEG, with the arousal index (<strong>experimental</strong>: not yet validated against expert scoring)</li>
+<li>🔬 <strong>Research metrics</strong> — <code><a href="reference/compute_swa.html">compute_swa()</a></code> (slow-wave activity by stage, by hour and its decay), <code><a href="reference/compute_spindle_density.html">compute_spindle_density()</a></code> (with a fast and slow split), <code><a href="reference/compute_so_spindle_coupling.html">compute_so_spindle_coupling()</a></code>, <code><a href="reference/detect_rems.html">detect_rems()</a></code> (rapid eye movements, REM density, phasic REM), <code><a href="reference/compute_rswa.html">compute_rswa()</a></code> (REM sleep without atonia) and <code><a href="reference/compute_hypoxic_burden.html">compute_hypoxic_burden()</a></code> (all <strong>experimental</strong>: not yet validated)</li>
 <li>🦵 <strong>Limb movements</strong> — <code><a href="reference/detect_plms.html">detect_plms()</a></code>: leg movements and periodic limb movements by the AASM rules, with PLM and PLM-arousal indices (<strong>experimental</strong>: not yet validated)</li>
 <li>🛏️ <strong>Automatic AASM staging</strong> — <code><a href="reference/stage_epochs.html">stage_epochs()</a></code>: pre-trained LightGBM model ported from <a href="https://github.com/raphaelvallat/yasa" class="external-link">YASA</a> (Vallat &amp; Walker, 2021); reproduces YASA’s stages epoch for epoch on the Sleep-EDF night used for testing (see <code>NEWS.md</code>)</li>
 <li>🫁 <strong>Respiratory metrics</strong> — <code><a href="reference/detect_apneas.html">detect_apneas()</a></code> (apneas and hypopneas by the AASM rules, obstructive, central or mixed when an effort channel exists), <code><a href="reference/compute_ahi.html">compute_ahi()</a></code>, <code><a href="reference/summarise_ahi.html">summarise_ahi()</a></code> (AHI by stage and position), <code><a href="reference/compute_odi.html">compute_odi()</a></code> (<strong>experimental</strong>: not validated against expert scoring)</li>
@@ -233,6 +234,12 @@
 │   ├── compute_spindles.R          # compute_spindles()
 │   ├── detect_arousals.R           # detect_arousals()
 │   ├── detect_plms.R               # detect_plms()
+│   ├── compute_swa.R               # compute_swa()
+│   ├── compute_spindle_density.R   # compute_spindle_density()
+│   ├── compute_so_spindle_coupling.R # compute_so_spindle_coupling()
+│   ├── detect_rems.R               # detect_rems()
+│   ├── compute_rswa.R              # compute_rswa()
+│   ├── compute_hypoxic_burden.R    # compute_hypoxic_burden()
 │   ├── compute_slow_oscillations.R
 │   ├── compute_hr_signal.R         # compute_hr_signal()
 │   ├── compute_hrv_sleep.R         # compute_hrv_sleep()

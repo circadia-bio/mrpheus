@@ -19,11 +19,16 @@
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_hrv_freq.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_hrv_freq_windowed.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_hrv_sleep.html</loc></url>
+<url><loc>https://mrpheus.circadia-lab.uk/reference/compute_hypoxic_burden.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_odi.html</loc></url>
+<url><loc>https://mrpheus.circadia-lab.uk/reference/compute_rswa.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_slow_oscillations.html</loc></url>
+<url><loc>https://mrpheus.circadia-lab.uk/reference/compute_so_spindle_coupling.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_spectrogram.html</loc></url>
+<url><loc>https://mrpheus.circadia-lab.uk/reference/compute_spindle_density.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_spindles.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_spo2.html</loc></url>
+<url><loc>https://mrpheus.circadia-lab.uk/reference/compute_swa.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/compute_temporal_bandpower.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/correct_eog_ica.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/correct_eog_regression.html</loc></url>
@@ -33,6 +38,7 @@
 <url><loc>https://mrpheus.circadia-lab.uk/reference/detect_plms.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/detect_powerline.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/detect_qrs.html</loc></url>
+<url><loc>https://mrpheus.circadia-lab.uk/reference/detect_rems.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/export_hypnogram.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/index.html</loc></url>
 <url><loc>https://mrpheus.circadia-lab.uk/reference/mrpheus-package.html</loc></url>

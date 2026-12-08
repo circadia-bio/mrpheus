@@ -80,6 +80,18 @@ underworld to navigate the unconscious, gives it its spirit.
   [`detect_arousals()`](https://mrpheus.circadia-lab.uk/reference/detect_arousals.md):
   AASM arousals on the continuous EEG, with the arousal index
   (**experimental**: not yet validated against expert scoring)
+- 🔬 **Research metrics** —
+  [`compute_swa()`](https://mrpheus.circadia-lab.uk/reference/compute_swa.md)
+  (slow-wave activity by stage, by hour and its decay),
+  [`compute_spindle_density()`](https://mrpheus.circadia-lab.uk/reference/compute_spindle_density.md)
+  (with a fast and slow split),
+  [`compute_so_spindle_coupling()`](https://mrpheus.circadia-lab.uk/reference/compute_so_spindle_coupling.md),
+  [`detect_rems()`](https://mrpheus.circadia-lab.uk/reference/detect_rems.md)
+  (rapid eye movements, REM density, phasic REM),
+  [`compute_rswa()`](https://mrpheus.circadia-lab.uk/reference/compute_rswa.md)
+  (REM sleep without atonia) and
+  [`compute_hypoxic_burden()`](https://mrpheus.circadia-lab.uk/reference/compute_hypoxic_burden.md)
+  (all **experimental**: not yet validated)
 - 🦵 **Limb movements** —
   [`detect_plms()`](https://mrpheus.circadia-lab.uk/reference/detect_plms.md):
   leg movements and periodic limb movements by the AASM rules, with PLM
@@ -136,6 +148,12 @@ underworld to navigate the unconscious, gives it its spirit.
     │   ├── compute_spindles.R          # compute_spindles()
     │   ├── detect_arousals.R           # detect_arousals()
     │   ├── detect_plms.R               # detect_plms()
+    │   ├── compute_swa.R               # compute_swa()
+    │   ├── compute_spindle_density.R   # compute_spindle_density()
+    │   ├── compute_so_spindle_coupling.R # compute_so_spindle_coupling()
+    │   ├── detect_rems.R               # detect_rems()
+    │   ├── compute_rswa.R              # compute_rswa()
+    │   ├── compute_hypoxic_burden.R    # compute_hypoxic_burden()
     │   ├── compute_slow_oscillations.R
     │   ├── compute_hr_signal.R         # compute_hr_signal()
     │   ├── compute_hrv_sleep.R         # compute_hrv_sleep()
