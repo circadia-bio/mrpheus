@@ -1,0 +1,199 @@
+---
+title: "Respiratory events, oximetry and hypoxic burden"
+description: |
+  Detect apneas and hypopneas, compute the AHI and ODI, summarise SpO2 and the hypoxic burden, and compare
+  the detections with the technologist's scoring, on a real overnight excerpt.
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 3.6, dpi = 110,
+                      message = TRUE, warning = FALSE)
+library(mrpheus)
+library(ggplot2)
+pal <- palette_orpheus
+stage_cols <- c(W = pal[["sand"]], N1 = pal[["ochre"]], N2 = pal[["olive"]], N3 = pal[["slate"]], REM = pal[["vermillion"]])
+theme_set(theme_minimal(base_size = 11) +
+            theme(plot.title = element_text(face = "bold"), panel.grid.minor = element_blank()))
+data_dir <- if (dir.exists("data")) "data" else "vignettes/articles/data"
+```
+
+This article covers `detect_apneas()`, `compute_ahi()`, `summarise_ahi()`, `compute_spo2()`, `summarise_spo2()`,
+`compute_odi()` and `compute_hypoxic_burden()`. All of them are **experimental**: they were written from the AASM
+rules without access to expert-scored recordings, so the last part of this article checks the detector against the
+technologist's scoring to show what the output looks like and how close it is.
+
+The data are 90 minutes (epochs 441 to 620) of recording *ucddb002* of the open
+[St. Vincent's University Hospital / University College Dublin Sleep Apnea Database](https://physionet.org/content/ucddb/1.0.0/)
+(Open Data Commons Attribution License): oro-nasal airflow, two effort belts, SpO2, snoring sound, body position
+and pulse, all at 8 Hz, with the technologist's sleep stages and scored respiratory events. One EEG channel
+(C3A2) is kept only because `prepare_psg()` needs an EEG channel to count the epochs: this database's EEG amplitudes
+are not calibrated, so it is not analysed, and a recording with no EEG at all, such as a respiratory polygraphy,
+cannot be prepared with the current version.
+
+```{r load}
+rec <- read_edf(file.path(data_dir, "ucddb002-excerpt.edf"))
+psg <- prepare_psg(rec)
+psg$channel_map
+stg <- read.csv(file.path(data_dir, "ucddb002-excerpt-stages.csv"))
+scored <- read.csv(file.path(data_dir, "ucddb002-excerpt-events.csv"))
+table(stg$stage)
+```
+
+The channels are typed from their labels: `Flow` is the airflow, `Sum`, `ribcage` and `abdo` are effort, and `Sound`,
+`BodyPos` and `Pulse` are snoring, position and pulse. (The sleep stages come from the technologist.)
+
+## What the recording looks like
+
+Five minutes with scored events shaded: the airflow falls and the SpO2 follows a little later.
+
+```{r overview, fig.height = 4.6}
+sr <- 8
+sig <- function(label) unlist(lapply(psg$epochs, `[[`, label))
+w <- c(1500, 1800)                                     # seconds from the start of the excerpt
+i <- seq(w[1] * sr + 1, w[2] * sr)
+d <- rbind(data.frame(time = (i - 1) / sr, value = sig("Flow")[i], what = "Airflow"),
+           data.frame(time = (i - 1) / sr, value = sig("abdo")[i], what = "Abdominal effort"),
+           data.frame(time = (i - 1) / sr, value = sig("SpO2")[i], what = "SpO2 (%)"))
+d$what <- factor(d$what, c("Airflow", "Abdominal effort", "SpO2 (%)"))
+shade <- scored[scored$onset_s + scored$duration_s > w[1] & scored$onset_s < w[2], ]
+ggplot(d, aes(time, value)) +
+  geom_rect(data = shade, aes(xmin = onset_s, xmax = onset_s + duration_s, ymin = -Inf, ymax = Inf), inherit.aes = FALSE,
+            fill = pal[["sand"]], alpha = 0.5) +
+  geom_line(colour = pal[["bistre"]], linewidth = 0.3) +
+  facet_grid(what ~ ., scales = "free_y") +
+  labs(x = "Seconds from the start of the excerpt", y = NULL, title = "Airflow, effort and SpO2, with the scored events shaded")
+```
+
+## Detecting apneas and hypopneas
+
+`detect_apneas()` works on the continuous airflow signal. An apnea is a fall of at least 90% in airflow amplitude from
+the pre-event baseline lasting at least 10 s; a hypopnea is a fall of at least 30% that is confirmed by an oxygen
+desaturation or an arousal. Apneas are typed obstructive, central or mixed from the effort channel when there is one.
+Given the staging, it drops events that start in wake and says in which stage each event fell:
+
+```{r detect}
+stg_tbl <- tibble::tibble(epoch = stg$epoch, stage = stg$stage)
+res <- detect_apneas(psg, staging = stg_tbl)
+res$summary
+head(res$events)
+```
+
+By default the recommended AASM rule is used (hypopnea: 3% desaturation or an arousal). There is no EEG in this excerpt,
+so no arousals can be passed; the acceptable rule (4% desaturation, no arousals) is the alternative:
+
+```{r rules}
+res_acc <- detect_apneas(psg, staging = stg_tbl, hypopnea_rule = "aasm_acceptable")
+c(recommended = nrow(res$events), acceptable = nrow(res_acc$events))
+```
+
+## AHI, by stage
+
+`compute_ahi()` divides the events by the total sleep time, and `summarise_ahi()` gives the index for all sleep, NREM
+and REM (and by body position when a position channel and its coding are given):
+
+```{r ahi}
+tst <- sum(stg$stage != "W") * 30 / 3600
+c(tst_hours = round(tst, 2), ahi = round(compute_ahi(res, tst), 1))
+summarise_ahi(res, stg_tbl)
+```
+
+The same index from the technologist's scoring, counting only events that start in sleep:
+
+```{r ahi-scored}
+ep_of <- function(t) floor(t / 30) + 1
+in_sleep <- stg$stage[ep_of(scored$onset_s)] != "W"
+c(scored_events = sum(in_sleep), scored_ahi = round(sum(in_sleep) / tst, 1))
+```
+
+(The body-position channel of this database is not documented, so its coding is not assumed here; `summarise_ahi()`
+takes the coding as `position_codes`, with the SHHS coding as the default.)
+
+## Compared with the scoring
+
+An event is matched when a detected and a scored event overlap in time:
+
+```{r compare}
+det <- res$events
+overlap <- function(a0, a1, b0, b1) a0 < b1 & b0 < a1
+hit_scored <- vapply(seq_len(nrow(scored)), function(i)
+  any(overlap(scored$onset_s[i], scored$onset_s[i] + scored$duration_s[i], det$start_s, det$end_s)), logical(1))
+hit_det <- vapply(seq_len(nrow(det)), function(i)
+  any(overlap(det$start_s[i], det$end_s[i], scored$onset_s, scored$onset_s + scored$duration_s)), logical(1))
+data.frame(
+  scored = nrow(scored), scored_found = sum(hit_scored), sensitivity = round(mean(hit_scored), 2),
+  detected = nrow(det), detected_in_scored = sum(hit_det), precision = round(mean(hit_det), 2))
+```
+
+The detections that exist are all inside scored events, but only half of the scored events are found. Which ones are missed?
+
+```{r missed}
+table(kind = scored$kind[!hit_scored], subtype = scored$subtype[!hit_scored])
+```
+
+```{r timeline, fig.height = 3.2}
+tl <- rbind(data.frame(start = scored$onset_s, end = scored$onset_s + scored$duration_s, who = "Scored"),
+            data.frame(start = det$start_s, end = det$end_s, who = "Detected"))
+ggplot(tl, aes(y = who)) +
+  geom_segment(aes(x = start / 60, xend = end / 60, yend = who, colour = who), linewidth = 5) +
+  scale_colour_manual(values = unname(pal[c("vermillion", "bistre")]), guide = "none") +
+  labs(x = "Minutes from the start of the excerpt", y = NULL, title = "Scored and detected respiratory events")
+```
+
+Treat this as a look at the output, not a validation: it is one 90-minute excerpt from one person, and the detector
+is untested against expert scoring in general.
+
+## SpO2
+
+`compute_spo2()` summarises the SpO2 signal for every epoch (mean, minimum, and how much is below a threshold) and
+marks readings outside the valid range as dropouts; `summarise_spo2()` reduces that to one row for a stretch of sleep:
+
+```{r spo2}
+sp <- compute_spo2(psg, spo2_channel = "SpO2", below = 90)
+head(sp)
+summarise_spo2(sp, stage = stg$stage)
+```
+
+```{r spo2-figure, fig.height = 3.4}
+ggplot(sp, aes((epoch - 1) * 0.5, mean)) +
+  geom_ribbon(aes(ymin = min, ymax = max), fill = pal[["sand"]], alpha = 0.6) +
+  geom_line(colour = pal[["bistre"]]) +
+  labs(x = "Minutes", y = "SpO2 (%)", title = "SpO2 per epoch: mean, with the minimum and maximum")
+```
+
+## Oxygen desaturation index
+
+`compute_odi()` counts the desaturations of at least 3 points (the threshold is an argument) from a rolling baseline,
+per hour of sleep. It returns the index with the desaturations attached:
+
+```{r odi}
+odi <- compute_odi(psg, spo2_channel = "SpO2", tst_hours = tst, staging = stg_tbl)
+as.numeric(odi)
+head(attr(odi, "events"))
+```
+
+## Hypoxic burden
+
+`compute_hypoxic_burden()` follows Azarbarzin and colleagues (2019): for each respiratory event, the area between the
+SpO2 curve and a pre-event baseline (the highest value in the 100 s before the event ends), over a search window taken
+from the average SpO2 curve of all the events, summed and divided by sleep time:
+
+```{r hb}
+hb <- compute_hypoxic_burden(psg, res, tst_hours = tst)
+hb$hypoxic_burden
+hb$search_window_s
+head(hb$events)
+```
+
+The search window comes from the average of the SpO2 curves aligned at the end of each event, which falls, reaches a
+minimum and recovers; the window is the time between the two maxima around that minimum:
+
+```{r hb-figure, fig.height = 3.4}
+ggplot(hb$ensemble, aes(t_s, spo2)) +
+  annotate("rect", xmin = hb$search_window_s[1], xmax = hb$search_window_s[2], ymin = -Inf, ymax = Inf,
+           fill = pal[["sand"]], alpha = 0.5) +
+  geom_line(colour = pal[["bistre"]], linewidth = 0.9) + geom_vline(xintercept = 0, linetype = 2) +
+  labs(x = "Seconds from the end of the event", y = "Mean SpO2 (%)",
+       title = "The ensemble-average SpO2 curve and the search window")
+```
+
+It depends on the detected events, which are not validated, so it inherits their uncertainty.

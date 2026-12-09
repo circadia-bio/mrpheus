@@ -285,6 +285,16 @@ articles:
       - sleep-staging
       - eeg-preprocessing
       - spectral-analysis
+  - title: "Use cases on real data"
+    desc: "Every function run on small excerpts of open PhysioNet recordings, with outputs and figures."
+    navbar: ~
+    contents:
+      - articles/uc-ingest-prepare
+      - articles/uc-staging-spectral
+      - articles/uc-spindles-so
+      - articles/uc-rem-limbs-arousals
+      - articles/uc-respiratory
+      - articles/uc-cardiac
   - title: "Live demos"
     desc: "Fully executed examples requiring external data."
     navbar: ~

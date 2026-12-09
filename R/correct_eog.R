@@ -241,11 +241,11 @@ correct_eog_ica <- function(psg,
        (max EOG r = {round(max(cors[bad]), 3)})."
     )
 
-  # ICA model: eeg_mat = ica$S %*% t(ica$A)
-  # Remove bad components: subtract their contribution
+  # fastICA's model is eeg_mat = ica$S %*% ica$A, with S samples x components and
+  # A components x channels. Remove the bad components by subtracting their contribution.
   S_bad      <- ica$S[, bad, drop = FALSE]   # samples x n_bad
-  A_bad      <- ica$A[, bad, drop = FALSE]   # n_eeg   x n_bad
-  correction <- S_bad %*% t(A_bad)           # samples x n_eeg
+  A_bad      <- ica$A[bad, , drop = FALSE]   # n_bad   x n_eeg
+  correction <- S_bad %*% A_bad              # samples x n_eeg
 
   for (i in seq_along(eeg_channels)) {
     edf$signals[[eeg_channels[i]]]$signal <-

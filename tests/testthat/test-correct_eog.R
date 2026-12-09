@@ -153,6 +153,32 @@ test_that("correct_eog_ica reduces EEG-EOG correlation", {
   expect_lt(r_after, r_before)
 })
 
+test_that("correct_eog_ica removes a blink source from every channel it is mixed into", {
+  # Three channels that mix two brain-like sources with a sparse blink source, and an EOG that
+  # records the blink. fastICA's model is X = S %*% A, so the blink must go from all three channels.
+  set.seed(1); n <- 3000
+  brain <- cbind(as.numeric(stats::filter(rnorm(n), 0.7, "recursive")),
+                 as.numeric(stats::filter(rnorm(n), 0.5, "recursive")))
+  blink <- numeric(n)
+  for (b in seq(100, n - 100, by = 450)) blink <- blink + 8 * exp(-((seq_len(n) - b) / 12)^2)
+  eeg <- cbind(brain, blink) %*% matrix(c(1, 0.2, 0.9,  0.3, 1, 0.6,  0.2, 0.3, 0.4), 3, byrow = TRUE)
+  sig <- list(Fz = eeg[, 1], Cz = eeg[, 2], Pz = eeg[, 3], EOG = blink + stats::rnorm(n, sd = 0.05))
+  per <- 300
+  psg <- structure(list(
+    edf         = list(signals = lapply(sig, function(x) list(signal = x))),
+    epochs      = lapply(1:10, function(e) lapply(sig, function(x) x[((e - 1) * per + 1):(e * per)])),
+    n_epochs    = 10L, epoch_s = 30,
+    channel_map = tibble::tibble(label = names(sig), type = c("EEG", "EEG", "EEG", "EOG"),
+                                 sample_rate = 10, bad = FALSE)), class = "mrpheus_psg")
+  out <- correct_eog_ica(psg, verbose = FALSE)
+  r_before <- vapply(c("Fz", "Cz", "Pz"), function(ch) abs(stats::cor(psg$edf$signals[[ch]]$signal, blink)), numeric(1))
+  r_after  <- vapply(c("Fz", "Cz", "Pz"), function(ch) abs(stats::cor(out$edf$signals[[ch]]$signal, blink)), numeric(1))
+  expect_true(all(r_before > 0.15))
+  expect_true(all(r_after < 0.1))
+  # fewer components than channels also runs
+  expect_s3_class(correct_eog_ica(psg, n_components = 2, verbose = FALSE), "mrpheus_psg")
+})
+
 test_that("correct_eog_ica leaves EOG channel unchanged", {
   psg <- make_eog_psg()
   set.seed(1)

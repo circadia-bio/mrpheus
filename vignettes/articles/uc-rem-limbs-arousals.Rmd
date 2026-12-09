@@ -1,0 +1,166 @@
+---
+title: "Arousals, REM sleep and limb movements"
+description: |
+  Detect EEG arousals, rapid eye movements, REM sleep without atonia and periodic limb movements,
+  with an index for each, on a real excerpt with leg EMG.
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 3.6, dpi = 110,
+                      message = TRUE, warning = FALSE)
+library(mrpheus)
+library(ggplot2)
+pal <- palette_orpheus
+stage_cols <- c(W = pal[["sand"]], N1 = pal[["ochre"]], N2 = pal[["olive"]], N3 = pal[["slate"]], REM = pal[["vermillion"]])
+theme_set(theme_minimal(base_size = 11) +
+            theme(plot.title = element_text(face = "bold"), panel.grid.minor = element_blank()))
+data_dir <- if (dir.exists("data")) "data" else "vignettes/articles/data"
+```
+
+This article covers `detect_arousals()`, `detect_rems()`, `compute_rswa()` and `detect_plms()`. All four are
+**experimental**: they follow the AASM rules but were written without expert-scored recordings, and none has been
+validated, so the numbers show what the functions return, not clinical findings.
+
+The data are the 40-minute excerpt of recording *plm5* of the open
+[CAP Sleep Database](https://physionet.org/content/capslpdb/1.0.0/) (Open Data Commons Attribution License). This
+recording comes from the periodic-limb-movement group of the database and has both tibialis anterior EMGs, a chin EMG
+and an EOG next to the EEG.
+
+```{r prepare}
+rec <- read_edf(file.path(data_dir, "cap-plm5-excerpt.edf"))
+psg <- prepare_psg(rec, leg_emg_pattern = "DX1|SX1", effort_pattern = "TORACE|ADDOME")
+psg <- preprocess_psg(psg, verbose = FALSE)
+stg <- stage_epochs(psg)
+table(stg$stage)
+sig <- function(label) unlist(lapply(psg$epochs, `[[`, label))      # a continuous channel
+```
+
+## Arousals
+
+`detect_arousals()` follows the AASM rule: an abrupt shift of EEG frequency (alpha, theta or faster than 16 Hz, but
+not spindles) lasting at least 3 s after at least 10 s of stable sleep, and in REM sleep a concurrent rise in chin
+EMG. It returns the events, the arousal index per hour of sleep and the index by stage:
+
+```{r arousals}
+ar <- detect_arousals(psg, stg)
+ar$summary
+ar$by_stage
+head(ar$events)
+```
+
+```{r arousal-figure, fig.height = 4.2}
+k <- which(ar$events$stage == "N2")[1]
+t0 <- ar$events$start_s[k]; sr <- 128
+w <- seq(round((t0 - 15) * sr), round((t0 + 20) * sr))
+d <- rbind(data.frame(time = (w - 1) / sr, v = sig("C4-A1")[w], what = "EEG (C4-A1)"),
+           data.frame(time = (w - 1) / sr, v = sig("EMG1-EMG2")[2 * w], what = "Chin EMG"))
+d <- d[!is.na(d$v), ]
+ggplot(d, aes(time, v)) +
+  annotate("rect", xmin = ar$events$start_s[k], xmax = ar$events$end_s[k], ymin = -Inf, ymax = Inf, fill = pal[["sand"]], alpha = 0.6) +
+  geom_line(colour = pal[["bistre"]], linewidth = 0.25) + facet_grid(what ~ ., scales = "free_y") +
+  labs(x = "Seconds from the start of the excerpt", y = "uV", title = "An arousal in N2 (shaded)")
+```
+
+```{r arousal-stage, fig.height = 3}
+bs <- ar$by_stage[ar$by_stage$sleep_hours > 0, ]
+ggplot(bs, aes(stage, arousal_index, fill = stage)) + geom_col() +
+  scale_fill_manual(values = stage_cols, guide = "none") +
+  labs(x = NULL, y = "Arousals per hour", title = "Arousal index by stage")
+```
+
+## Rapid eye movements and REM density
+
+`detect_rems()` finds the rapid eye movements of REM epochs in the EOG, as fast swings of at least 50 uV (the
+difference of two EOG channels when there are two, one channel on its own otherwise). It returns the movements, the
+REM density per minute of REM sleep, and the share of 3-second mini-epochs of REM that contain one (phasic REM):
+
+```{r rems}
+rem <- detect_rems(psg, stg)
+rem$summary
+head(rem$events)
+```
+
+```{r rem-figure, fig.height = 3.6}
+ev <- rem$events
+bin <- floor(ev$time_s / 60); best <- as.integer(names(which.max(table(bin))))
+w0 <- best * 60; w <- seq(w0 * sr + 1, (w0 + 60) * sr)
+d <- data.frame(time = (w - 1) / sr, uv = sig("ROC-LOC")[w])
+ggplot(d, aes(time, uv)) + geom_line(colour = pal[["bistre"]], linewidth = 0.3) +
+  geom_vline(data = ev[ev$time_s >= w0 & ev$time_s < w0 + 60, ], aes(xintercept = time_s), colour = pal[["vermillion"]], alpha = 0.7) +
+  labs(x = "Seconds from the start of the excerpt", y = "EOG (uV)", title = "Detected rapid eye movements (red lines) in one minute of REM")
+```
+
+## REM sleep without atonia
+
+In normal REM sleep the chin EMG is almost silent. `compute_rswa()` scores tonic and phasic chin EMG activity in
+REM in 3-second mini-epochs, against a background taken from the person's own NREM EMG, and reports the share of REM
+that has it by the AASM epoch rules and by the SINBAR mini-epoch percentages. Arousals are passed as events to
+exclude, because arousal-related EMG is not RSWA:
+
+```{r rswa}
+rs <- compute_rswa(psg, stg, exclude_events = ar$events)
+rs$summary
+```
+
+```{r rswa-figure, fig.height = 3}
+pc <- rs$summary
+bars <- data.frame(measure = c("Phasic mini-epochs", "Tonic mini-epochs", "Any activity"),
+                   pct = c(pc$pct_phasic_mini, pc$pct_tonic_mini, pc$pct_any_mini))
+ggplot(bars, aes(measure, pct)) + geom_col(fill = pal[["ochre"]]) +
+  labs(x = NULL, y = "% of REM mini-epochs", title = "Chin EMG activity in REM sleep")
+```
+
+This is an automated approximation of visual scoring: its background level is estimated from the data and its
+thresholds are untested, so compare it with a scorer before relying on it. One known limitation is that sustained
+activity can also register as phasic when its fluctuations pass the burst level.
+
+## Periodic limb movements
+
+`detect_plms()` finds the leg movements on the tibialis anterior EMG (a rise of at least 8 uV above the resting level,
+lasting 0.5 to 10 s; movements in the two legs less than 5 s apart count once) and scores the periodic ones: at
+least four movements in a row, 5 to 90 s apart. With the staging it leaves out movements in wake, with the arousals
+it links each movement to an arousal, and it can take respiratory events to exclude movements that follow them:
+
+```{r plm}
+plm <- detect_plms(psg, staging = stg, arousals = ar)
+plm$summary
+head(plm$events)
+table(leg = plm$events$leg, periodic = plm$events$plm)
+```
+
+The leg EMG envelope with the movements marked, periodic ones in red:
+
+```{r plm-figure, fig.height = 4.2}
+ev <- plm$events
+first <- min(ev$start_s[ev$plm]); w0 <- max(0, first - 60); w1 <- w0 + 240
+envelope <- function(label) {
+  x <- sig(label); sr2 <- 128; e <- sqrt(as.numeric(stats::filter(x^2, rep(1 / 32, 32))))
+  i <- seq(w0 * sr2 + 1, w1 * sr2, by = 8); data.frame(time = (i - 1) / sr2, rms = e[i], leg = label)
+}
+env <- rbind(envelope("DX1-DX2"), envelope("SX1-SX2"))
+inw <- ev[ev$start_s >= w0 & ev$end_s <= w1, ]
+ggplot(env, aes(time, rms)) +
+  geom_rect(data = inw, aes(xmin = start_s, xmax = end_s, ymin = -Inf, ymax = Inf, fill = plm), inherit.aes = FALSE, alpha = 0.55) +
+  geom_line(colour = pal[["bistre"]], linewidth = 0.3) + facet_grid(leg ~ ., scales = "free_y") +
+  scale_fill_manual(values = c(`TRUE` = unname(pal[["vermillion"]]), `FALSE` = unname(pal[["sand"]])), name = "Periodic") +
+  labs(x = "Seconds from the start of the excerpt", y = "Leg EMG, RMS (uV)", title = "Leg movements and periodic series, four minutes")
+```
+
+The intervals between the onsets of successive periodic movements fall in the 5 to 90 s range, around 20 to 30 s:
+
+```{r plm-intervals, fig.height = 3}
+pp <- ev[ev$plm, ]
+iv <- unlist(tapply(pp$start_s, pp$series, function(s) diff(s)))
+ggplot(data.frame(interval = iv), aes(interval)) + geom_histogram(binwidth = 5, fill = pal[["slate"]], colour = "white") +
+  labs(x = "Seconds between movement onsets", y = "Intervals", title = "Inter-movement intervals within series")
+```
+
+## Putting the indices together
+
+```{r indices}
+data.frame(
+  index = c("Arousal index (per hour of sleep)", "REM density (per minute of REM)", "% REM mini-epochs with any chin EMG activity",
+            "Leg movement index (per hour)", "PLM index (per hour)", "PLM-arousal index (per hour)"),
+  value = round(c(ar$summary$arousal_index, rem$summary$rem_density_per_min, rs$summary$pct_any_mini,
+                  plm$summary$lm_index, plm$summary$plm_index, plm$summary$plm_arousal_index), 1))
+```

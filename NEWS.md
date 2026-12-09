@@ -1,5 +1,18 @@
 ## mrpheus (development version)
 
+### 📚 Website: use cases on real data
+
+* Six new articles run every function on small excerpts of two open PhysioNet recordings (CAP Sleep Database
+  `plm5`; St. Vincent's / UCD Sleep Apnea Database `ucddb002`; both Open Data Commons Attribution License), with
+  outputs and figures: ingesting and cleaning a recording, staging and spectral analysis, spindles and slow
+  oscillations, arousals, REM and limb movements, respiratory events and oximetry, and heart rate variability. The
+  excerpts, their attribution and the script that builds them (`data-raw/make_sample_data.py`) are in
+  `vignettes/articles/data/`, which is not part of the built package.
+* Fix: `correct_eog_ica()` removed the blink components with the mixing matrix the wrong way round (fastICA's
+  model is `X = S %*% A`, with `A` components by channels), so a blink was only partly removed and sometimes from
+  the wrong channels. It now removes the components' own contribution; a test on a known blink mixture requires the
+  blink to be gone from every channel.
+
 ### 🔬 Phase 2 of the PSG metrics roadmap: the research layer (experimental)
 
 Six new functions. All are **experimental and not validated**: they were written without expert-scored

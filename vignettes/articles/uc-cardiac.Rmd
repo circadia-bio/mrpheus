@@ -1,0 +1,141 @@
+---
+title: "Heart rate and heart rate variability"
+description: |
+  Detect heartbeats in the ECG, compute instantaneous heart rate, HRV by sleep stage, and respiration-locked
+  frequency-domain HRV, on a real excerpt; plus reading a Philips MRI physiology log.
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 3.6, dpi = 110,
+                      message = TRUE, warning = FALSE)
+library(mrpheus)
+library(ggplot2)
+pal <- palette_orpheus
+stage_cols <- c(W = pal[["sand"]], N1 = pal[["ochre"]], N2 = pal[["olive"]], N3 = pal[["slate"]], REM = pal[["vermillion"]])
+theme_set(theme_minimal(base_size = 11) +
+            theme(plot.title = element_text(face = "bold"), panel.grid.minor = element_blank()))
+data_dir <- if (dir.exists("data")) "data" else "vignettes/articles/data"
+```
+
+This article covers `detect_qrs()`, `compute_hr_signal()`, `compute_hrv_sleep()`, `compute_hrv_freq()`,
+`compute_hrv_freq_windowed()` and `read_philips_physlog()`. The sleep HRV function is **experimental**; the others
+are described in [MRI physiological signal processing](mri-physiology.html) for the scanner case.
+
+The data are the 40-minute excerpt of recording *plm5* of the open
+[CAP Sleep Database](https://physionet.org/content/capslpdb/1.0.0/) (Open Data Commons Attribution License): a
+256 Hz ECG, a thoracic effort belt and the staging.
+
+```{r prepare}
+rec <- read_edf(file.path(data_dir, "cap-plm5-excerpt.edf"))
+psg <- prepare_psg(rec, leg_emg_pattern = "DX1|SX1", effort_pattern = "TORACE|ADDOME")
+psg <- preprocess_psg(psg, verbose = FALSE)
+stg <- stage_epochs(psg)
+sig <- function(label) unlist(lapply(psg$epochs, `[[`, label))
+ecg <- sig("ECG1-ECG2"); fs <- 256
+```
+
+## Detecting heartbeats
+
+`detect_qrs()` implements the Pan-Tompkins (1985) algorithm and returns the R-peak positions as a `mrpheus_qrs`
+object:
+
+```{r qrs}
+qrs <- detect_qrs(ecg, fs = fs)
+qrs
+```
+
+```{r qrs-figure, fig.height = 3.2}
+bp <- bandpass_filter(ecg, fs, 5, 15)                 # the band the detector works in
+w <- seq(120 * fs + 1, 128 * fs)
+pk <- qrs$qrs_i[qrs$qrs_i %in% w]
+ggplot(data.frame(t = (w - 1) / fs, v = bp[w]), aes(t, v)) +
+  geom_line(colour = pal[["bistre"]], linewidth = 0.4) +
+  geom_point(data = data.frame(t = (pk - 1) / fs, v = bp[pk]), colour = pal[["vermillion"]], size = 2.2) +
+  labs(x = "Seconds from the start of the excerpt", y = "ECG, 5 to 15 Hz", title = "R-peaks found by detect_qrs()")
+```
+
+The intervals between beats give the heart rate. Plotted against time and coloured by sleep stage, they show the
+slowing in N3 and the greater variability in REM:
+
+```{r tachogram, fig.height = 3.4}
+rr <- diff(qrs$qrs_i) / fs * 1000
+tt <- qrs$qrs_i[-1] / fs
+ok <- rr > 300 & rr < 2000
+tach <- data.frame(min = tt[ok] / 60, rr = rr[ok], stage = factor(stg$stage[pmin(floor(tt[ok] / 30) + 1, nrow(stg))], names(stage_cols)))
+ggplot(tach, aes(min, rr, colour = stage)) + geom_point(size = 0.7) +
+  scale_colour_manual(values = stage_cols) + guides(colour = guide_legend(override.aes = list(size = 2.5))) +
+  labs(x = "Minutes", y = "RR interval (ms)", colour = NULL, title = "Beat-to-beat intervals by sleep stage")
+```
+
+## Instantaneous heart rate
+
+`compute_hr_signal()` turns the detected beats into a heart rate in beats per minute for every sample (the rate of the
+beat interval each sample falls in), which is what is needed to line the heart rate up with other signals:
+
+```{r hr}
+hr <- compute_hr_signal(qrs)
+length(hr) == max(qrs$qrs_i)
+hr1 <- data.frame(min = seq(fs, length(hr), by = fs) / fs / 60, bpm = hr[seq(fs, length(hr), by = fs)])
+ggplot(hr1, aes(min, bpm)) + geom_line(colour = pal[["vermillion"]], linewidth = 0.5) +
+  labs(x = "Minutes", y = "Heart rate (beats per minute)", title = "Instantaneous heart rate, one value per second")
+```
+
+## HRV by sleep stage
+
+`compute_hrv_sleep()` computes time-domain HRV (SDNN, RMSSD, pNN50) and LF and HF power for each stage, following the
+Task Force (1996) definitions, from the beats of each stage's epochs:
+
+```{r hrv}
+hrv <- compute_hrv_sleep(psg, stg)
+hrv[, c("stage", "n_epochs", "n_beats", "mean_hr_bpm", "sdnn_ms", "rmssd_ms", "pnn50_pct", "lf_power", "hf_power", "lf_hf_ratio")]
+```
+
+```{r hrv-figure, fig.height = 3.4}
+h <- hrv[hrv$n_beats >= 200, ]                   # stages with enough beats to mean anything
+long <- data.frame(stage = factor(rep(h$stage, 3), names(stage_cols)),
+                   measure = rep(c("Mean heart rate (bpm)", "SDNN (ms)", "RMSSD (ms)"), each = nrow(h)),
+                   value = c(h$mean_hr_bpm, h$sdnn_ms, h$rmssd_ms))
+ggplot(long, aes(stage, value, fill = stage)) + geom_col() + facet_wrap(~ measure, scales = "free_y") +
+  scale_fill_manual(values = stage_cols, guide = "none") +
+  labs(x = NULL, y = NULL, title = "Heart rate and HRV by sleep stage")
+```
+
+Stages with only a few epochs (here wake) have no frequency-domain values because a band-power estimate needs
+a few minutes of beats; the table shows `NA` for them. The excerpt is short, so these are illustrations of the output.
+
+## Respiration-locked HRV
+
+`compute_hrv_freq()` measures the HRV power in a narrow band around the person's own breathing frequency, found from
+a respiration signal, instead of a fixed 0.15 to 0.4 Hz band. The respiration signal must have the ECG's sampling
+rate, so the thoracic belt (64 Hz) is interpolated up to 256 Hz first:
+
+```{r resp}
+tor <- sig("TORACE")
+resp <- stats::approx(seq_along(tor), tor, xout = seq(1, length(tor), length.out = length(ecg)))$y
+hf <- compute_hrv_freq(qrs, resp_signal = resp, fs = fs)
+hf[c("resp_freq_hz", "hf_power", "band_low", "band_high", "n_beats_used")]
+```
+
+The windowed version tracks it over time, a window of `window_sec` seconds every `step_sec`:
+
+```{r hf-windowed, fig.height = 3.6}
+hw <- compute_hrv_freq_windowed(qrs, resp_signal = resp, fs = fs, window_sec = 120, step_sec = 30)
+d <- rbind(data.frame(min = hw$time / 60, value = hw$hf_power, what = "Respiration-locked HF power"),
+           data.frame(min = hw$time / 60, value = hw$resp_freq_hz * 60, what = "Breathing rate (per minute)"))
+ggplot(d, aes(min, value)) + geom_line(colour = pal[["slate"]], linewidth = 0.6) +
+  facet_grid(what ~ ., scales = "free_y") +
+  labs(x = "Minutes", y = NULL, title = "Respiration-locked HRV over the excerpt")
+```
+
+## Reading a Philips MRI physiology log
+
+For recordings made in the scanner, `read_philips_physlog()` parses a Philips PMU `.log` file into the ECG or VCG, the
+pulse-oximeter signal, the respiration signal and the scanner event markers. The package ships a small example; the
+same `detect_qrs()` and `compute_hr_signal()` calls above then work on its ECG, as shown step by step in
+[MRI physiological signal processing](mri-physiology.html):
+
+```{r physlog}
+path <- system.file("extdata", "example_physlog.log", package = "mrpheus")
+ml <- read_philips_physlog(path)
+ml
+```

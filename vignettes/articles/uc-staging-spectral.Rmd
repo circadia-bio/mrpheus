@@ -1,0 +1,187 @@
+---
+title: "Sleep staging and spectral analysis"
+description: |
+  Automatic AASM staging checked against the scorer, hypnogram export, band power,
+  temporal band power, spectrograms and slow-wave activity, on a real excerpt.
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 3.6, dpi = 110,
+                      message = TRUE, warning = FALSE)
+library(mrpheus)
+library(ggplot2)
+pal <- palette_orpheus
+stage_cols <- c(W = pal[["sand"]], N1 = pal[["ochre"]], N2 = pal[["olive"]], N3 = pal[["slate"]], REM = pal[["vermillion"]])
+theme_set(theme_minimal(base_size = 11) +
+            theme(plot.title = element_text(face = "bold"), panel.grid.minor = element_blank()))
+data_dir <- if (dir.exists("data")) "data" else "vignettes/articles/data"
+```
+
+This article covers `stage_epochs()`, `export_hypnogram()`, `compute_band_power()`, `compute_temporal_bandpower()`,
+`compute_spectrogram()` and `compute_swa()`. It uses the 40-minute excerpt of the open
+[CAP Sleep Database](https://physionet.org/content/capslpdb/1.0.0/) recording *plm5* (see
+[Ingest, prepare and clean a recording](uc-ingest-prepare.html) for how it is read and cleaned), which the
+scorer staged by hand. That gives us something to compare the automatic staging with.
+
+```{r prepare}
+rec <- read_edf(file.path(data_dir, "cap-plm5-excerpt.edf"))
+psg <- prepare_psg(rec, leg_emg_pattern = "DX1|SX1", effort_pattern = "TORACE|ADDOME")
+psg <- preprocess_psg(psg, verbose = FALSE)
+ref <- read.csv(file.path(data_dir, "cap-plm5-excerpt-stages.csv"))
+```
+
+## Automatic staging
+
+`stage_epochs()` classifies every 30 s epoch as W, N1, N2, N3 or REM with the pre-trained LightGBM model ported
+from [YASA](https://github.com/raphaelvallat/yasa) (Vallat and Walker, 2021). It needs an EEG channel and uses an
+EOG and a chin EMG when the recording has them; here it finds all three on its own. The result has the stage and the
+model's probability for each stage:
+
+```{r stage}
+stg <- stage_epochs(psg)
+head(stg)
+table(stg$stage)
+```
+
+### Agreement with the scorer
+
+The confusion matrix against the scorer's hypnogram, and the overall agreement and Cohen's kappa:
+
+```{r agreement}
+lv <- c("W", "N1", "N2", "N3", "REM")
+cm <- table(scorer = factor(ref$stage, lv), mrpheus = factor(stg$stage, lv))
+cm
+kappa <- function(t) { n <- sum(t); po <- sum(diag(t)) / n; pe <- sum(rowSums(t) * colSums(t)) / n^2; (po - pe) / (1 - pe) }
+c(agreement = round(sum(diag(cm)) / sum(cm), 3), kappa = round(kappa(cm), 3))
+```
+
+This is a short excerpt of mostly consolidated sleep from one person, so these numbers say the pipeline works end to
+end, not how accurate the model is in general; see the parity tests in the repository for that.
+
+```{r confusion-figure, fig.height = 3.6, fig.width = 5}
+cmd <- as.data.frame(cm)
+ggplot(cmd, aes(mrpheus, scorer, fill = Freq)) +
+  geom_tile(colour = "white") + geom_text(aes(label = Freq), colour = pal[["bistre"]]) +
+  scale_fill_gradient(low = "white", high = pal[["olive"]], guide = "none") +
+  scale_y_discrete(limits = rev(lv)) + coord_equal() +
+  labs(x = "mrpheus", y = "Scorer", title = "Epoch-by-epoch agreement")
+```
+
+### The hypnogram
+
+```{r hypnogram, fig.height = 4}
+lv_plot <- c("N3", "N2", "N1", "REM", "W")
+hyp <- rbind(data.frame(minutes = (seq_len(nrow(ref)) - 1) * 0.5, stage = ref$stage, who = "Scorer"),
+             data.frame(minutes = (seq_len(nrow(stg)) - 1) * 0.5, stage = stg$stage, who = "mrpheus"))
+hyp$level <- match(hyp$stage, lv_plot)
+ggplot(hyp, aes(minutes, level, colour = who)) +
+  geom_step(linewidth = 0.7, alpha = 0.9) +
+  scale_y_continuous(breaks = seq_along(lv_plot), labels = lv_plot) +
+  scale_colour_manual(values = unname(pal[c("bistre", "vermillion")])) +
+  labs(x = "Minutes from the start of the excerpt", y = NULL, colour = NULL, title = "Hypnogram: scorer and automatic staging")
+```
+
+and the model's posterior probabilities, which show where it is confident:
+
+```{r probabilities, fig.height = 3.4}
+pr <- stg[, c("epoch", paste0("prob_", c("W", "N1", "N2", "N3", "REM")))]
+long <- data.frame(epoch = rep(pr$epoch, 5), stage = rep(c("W", "N1", "N2", "N3", "REM"), each = nrow(pr)),
+                   p = unlist(pr[, -1]))
+long$stage <- factor(long$stage, lv)
+ggplot(long, aes((epoch - 1) * 0.5, p, fill = stage)) +
+  geom_area(position = "stack", colour = NA) +
+  scale_fill_manual(values = stage_cols) +
+  labs(x = "Minutes", y = "Probability", fill = NULL, title = "Posterior probability of each stage")
+```
+
+## Exporting the hypnogram
+
+`export_hypnogram()` packages the staging as a `mrpheus_hypnogram`, the object that the
+[hypnoR](https://github.com/circadia-bio/hypnoR) package takes, with the epoch length and a participant label:
+
+```{r export}
+hg <- export_hypnogram(stg, epoch_s = 30, participant_id = "plm5-excerpt")
+hg
+```
+
+## Band power
+
+`compute_band_power()` gives the power in each band for every epoch and channel, as relative or absolute power. The
+defaults are delta, theta, alpha, sigma, beta and gamma, and the method reproduces YASA's `bandpower()`:
+
+```{r band-power}
+bp <- compute_band_power(psg, channels = "C4-A1")
+head(bp)
+```
+
+Averaged within each stage the pattern is the familiar one: delta dominates N3, sigma is highest in N2, theta is
+relatively higher in REM:
+
+```{r band-by-stage, fig.height = 3.6}
+bands <- c("delta", "theta", "alpha", "sigma", "beta")
+bp$stage <- factor(stg$stage[match(bp$epoch, stg$epoch)], lv)
+agg <- stats::aggregate(bp[, bands], list(stage = bp$stage), mean)
+longb <- data.frame(stage = rep(agg$stage, length(bands)), band = rep(bands, each = nrow(agg)), rel = unlist(agg[, bands]))
+longb$band <- factor(longb$band, bands)
+ggplot(longb, aes(stage, rel, fill = band)) + geom_col(position = "stack") +
+  scale_fill_manual(values = unname(pal[c("slate", "olive", "ochre", "vermillion", "bistre")])) +
+  labs(x = NULL, y = "Mean relative power", fill = NULL, title = "Relative band power by sleep stage")
+```
+
+The bands, the Welch window and absolute or relative power are arguments:
+
+```{r custom-bands}
+compute_band_power(psg, channels = "C4-A1", relative = FALSE, win_sec = 8,
+                   bands = list(slow = c(0.5, 1), delta = c(1, 4), sigma = c(12, 16)))[1:4, ]
+```
+
+## Temporal band power
+
+`compute_temporal_bandpower()` slides a window of several epochs across the recording and returns the band power over
+time, with the dominant stage of each window. The stages are passed as integer codes (0 W, 1 N1, 2 N2, 3 N3, 4 REM):
+
+```{r temporal, fig.height = 3.6}
+codes <- c(W = 0L, N1 = 1L, N2 = 2L, N3 = 3L, REM = 4L)
+tbp <- compute_temporal_bandpower(psg, hypno = unname(codes[stg$stage]), channels = "C4-A1",
+                                  window_epochs = 6L, step_epochs = 2L)
+head(tbp)
+sel <- tbp[tbp$band %in% c("delta", "sigma", "theta"), ]
+ggplot(sel, aes(time_hours * 60, relative_power, colour = band)) + geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = unname(pal[c("slate", "olive", "vermillion")])) +
+  labs(x = "Minutes", y = "Relative power", colour = NULL, title = "Band power over time")
+```
+
+## Spectrogram
+
+`compute_spectrogram()` returns the power at every frequency for every epoch, in dB by default:
+
+```{r spectrogram, fig.height = 3.8}
+sp <- compute_spectrogram(psg, channel = "C4-A1", freq_range = c(0.5, 30))
+sp
+grid <- expand.grid(epoch = sp$epochs, freq = sp$freqs)
+grid$db <- as.vector(sp$power)
+ggplot(grid, aes((epoch - 1) * 0.5, freq, fill = db)) + geom_raster() +
+  scale_fill_gradientn(colours = unname(pal[c("ivory", "sand", "ochre", "vermillion", "bistre")])) +
+  labs(x = "Minutes", y = "Frequency (Hz)", fill = "dB", title = "EEG spectrogram, C4-A1")
+```
+
+## Slow-wave activity
+
+`compute_swa()` summarises slow-wave activity (0.5 to 4 Hz power) by stage, by hour of sleep and as a decay across the
+night. It needs the staging as well as the signal:
+
+```{r swa}
+swa <- compute_swa(psg, stg)
+swa$by_stage
+```
+
+```{r swa-figure, fig.height = 3.2}
+ggplot(swa$epochs, aes((epoch - 1) * 0.5, swa, colour = stage)) +
+  geom_point(size = 1.6) + scale_colour_manual(values = stage_cols) + scale_y_log10() +
+  labs(x = "Minutes", y = "SWA (a.u., log)", colour = NULL, title = "Slow-wave activity per epoch")
+swa$decay
+```
+
+The decay is a log-linear fit of SWA against time over the NREM epochs, so it needs a whole night to mean much; over
+this 40-minute excerpt, which goes from N2 into N3, the slope is positive and there is no half-life. On a full
+recording the same call gives the fall of SWA across the night.
