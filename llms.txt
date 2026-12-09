@@ -14,6 +14,21 @@ CHECK](https://github.com/circadia-bio/mrpheus/actions/workflows/R-CMD-check.yam
 [![Circadia
 Lab](https://img.shields.io/badge/circadia--bio-GitHub-014370)](https://github.com/circadia-bio)
 
+> **Development software.** `mrpheus` is under active development and
+> needs extensive testing before its output is used for clinical
+> decisions or published results. The ports of YASA (sleep staging,
+> spindles, slow oscillations, band power) are tested against YASA’s own
+> output, with the staging compared on one night. The functions marked
+> **experimental** (respiratory events, arousals, limb movements, REM
+> sleep metrics, hypoxic burden, slow-wave activity, spindle density and
+> coupling, HRV by sleep stage) follow published rules but have been
+> tested only on synthetic signals and short excerpts of two public
+> recordings, and have not been validated against expert scoring or
+> other software. Interfaces may change between versions. It is research
+> software, not a medical device. Please check its output against a
+> trained scorer or another tool, and report problems on the [issue
+> tracker](https://github.com/circadia-bio/mrpheus/issues).
+
 ------------------------------------------------------------------------
 
 ## 📖 What is mrpheus?

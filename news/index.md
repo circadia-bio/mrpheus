@@ -1,6 +1,15 @@
 # Changelog
 
-## mrpheus (development version)
+## mrpheus 0.3.0 (2026-12)
+
+**Development release.** This version adds many experimental functions
+(respiratory events, arousals, limb movements, REM sleep and REM sleep
+without atonia, research metrics, HRV by sleep stage). They have been
+tested only on synthetic signals and short excerpts of two public
+recordings, and have not been validated against expert scoring or other
+software. The package needs extensive testing before its output is used
+for clinical decisions or published results, and interfaces may change
+between versions.
 
 ### 📚 Website: use cases on real data
 
