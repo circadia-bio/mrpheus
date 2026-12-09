@@ -171,6 +171,39 @@ navbar:
     intro:
       text: Get started
       href: articles/getting-started.html
+    articles:
+      text: Articles
+      menu:
+        - text: "Guides"
+        - text: "PSG preprocessing pipeline"
+          href: articles/eeg-preprocessing.html
+        - text: "Automatic sleep staging"
+          href: articles/sleep-staging.html
+        - text: "Spectral analysis of sleep EEG"
+          href: articles/spectral-analysis.html
+        - text: "MRI physiological signals"
+          href: articles/mri-physiology.html
+        - text: "-------"
+        - text: "Use cases on real data"
+        - text: "Ingest, prepare and clean"
+          href: articles/uc-ingest-prepare.html
+        - text: "Staging and spectral analysis"
+          href: articles/uc-staging-spectral.html
+        - text: "Spindles and slow oscillations"
+          href: articles/uc-spindles-so.html
+        - text: "Arousals, REM and limb movements"
+          href: articles/uc-rem-limbs-arousals.html
+        - text: "Respiratory events and oximetry"
+          href: articles/uc-respiratory.html
+        - text: "Heart rate and HRV"
+          href: articles/uc-cardiac.html
+        - text: "-------"
+        - text: "Live demo"
+        - text: "Staging a 22-hour recording"
+          href: articles/sleep-staging-demo.html
+        - text: "-------"
+        - text: "All articles"
+          href: articles/index.html
     github:
       icon: fab fa-github
       href: https://github.com/circadia-bio/mrpheus
