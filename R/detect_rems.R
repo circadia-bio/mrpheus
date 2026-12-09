@@ -114,7 +114,7 @@ detect_rems <- function(psg,
       ep <- pmin(pmax(floor(time / epoch_s) + 1L, 1L), n_epochs)
       sel <- keep & stage[ep] %in% "REM"
       ev <- tibble::tibble(epoch = as.integer(ep[sel]), time_s = time[sel],
-                           amplitude_uv = abs(amp[sel]), rise_s = rise[sel])
+                           amplitude_uv = amp[sel], rise_s = rise[sel])
     }
   }
 

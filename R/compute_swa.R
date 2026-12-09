@@ -84,12 +84,12 @@ compute_swa <- function(psg,
   by_stage <- do.call(rbind, c(lapply(present, function(s) stat_row(s, ok & stage %in% s)),
                                list(stat_row("NREM", nrem))))
 
-  hour <- floor(time_h) + 1
-  hrs  <- sort(unique(hour[nrem & !is.na(hour)]))
+  hr_of <- floor(time_h) + 1
+  hrs   <- sort(unique(hr_of[nrem & !is.na(hr_of)]))
   by_hour <- tibble::tibble(
     hour         = as.integer(hrs),
-    nrem_minutes = vapply(hrs, function(h) sum(nrem & hour %in% h, na.rm = TRUE) * epoch_s / 60, numeric(1)),
-    mean_swa     = vapply(hrs, function(h) mean(swa[nrem & hour %in% h], na.rm = TRUE), numeric(1))
+    nrem_minutes = vapply(hrs, function(h) sum(nrem & hr_of %in% h, na.rm = TRUE) * epoch_s / 60, numeric(1)),
+    mean_swa     = vapply(hrs, function(h) mean(swa[nrem & hr_of %in% h], na.rm = TRUE), numeric(1))
   )
   by_hour$relative_to_first <- if (nrow(by_hour)) by_hour$mean_swa / by_hour$mean_swa[1L] else numeric(0)
 

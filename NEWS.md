@@ -3,9 +3,13 @@
 ### 🔬 Phase 2 of the PSG metrics roadmap: the research layer (experimental)
 
 Six new functions. All are **experimental and not validated**: they were written without expert-scored
-or reference data, their defaults are untested, and each says so once per session. **They have no tests
-yet**; they were checked only by running them on synthetic signals with known structure. The parity-tested
-`compute_spindles()` and `compute_slow_oscillations()` are unchanged.
+or reference data, their defaults are untested, and each says so once per session. They are tested on synthetic
+signals with known structure (`test-compute_swa.R`, `test-compute_spindle_density.R`,
+`test-compute_so_spindle_coupling.R`, `test-detect_rems.R`, `test-compute_rswa.R` and
+`test-compute_hypoxic_burden.R`, with shared builders in `helper-resp-fixtures.R`), where each rule put back
+out one at a time makes a test fail; that checks the code does what it says, not that it agrees with other
+tools or with human scoring. The parity-tested `compute_spindles()` and `compute_slow_oscillations()` are
+unchanged.
 
 * `compute_swa()`: slow-wave activity (0.5 to 4 Hz absolute power per epoch, from `compute_band_power()`)
   by stage, by hour since sleep onset, and as a decay across the night: the log-linear fit of SWA against
@@ -32,6 +36,9 @@ yet**; they were checked only by running them on synthetic signals with known st
   before the end of the event) within a search window taken from the ensemble average of the SpO2 curves
   aligned at the event end, summed and divided by sleep time. It depends on events that are not validated.
 * The README, `DESCRIPTION` and the pkgdown reference list them as experimental.
+* Fix found while writing the tests: the hourly summary of `compute_swa()` gave every hour the same minutes
+  and mean, because a column named `hour` inside the table call hid the vector of hours; each hour is now
+  counted on its own.
 
 ### 🫁 Phase 1 of the PSG metrics roadmap, steps 2 to 4: respiratory events, limb movements, HRV (experimental)
 
