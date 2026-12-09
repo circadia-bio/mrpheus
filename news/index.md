@@ -2,13 +2,38 @@
 
 ## mrpheus (development version)
 
+### 📚 Website: use cases on real data
+
+- Six new articles run every function on small excerpts of two open
+  PhysioNet recordings (CAP Sleep Database `plm5`; St. Vincent’s / UCD
+  Sleep Apnea Database `ucddb002`; both Open Data Commons Attribution
+  License), with outputs and figures: ingesting and cleaning a
+  recording, staging and spectral analysis, spindles and slow
+  oscillations, arousals, REM and limb movements, respiratory events and
+  oximetry, and heart rate variability. The excerpts, their attribution
+  and the script that builds them (`data-raw/make_sample_data.py`) are
+  in `vignettes/articles/data/`, which is not part of the built package.
+- Fix:
+  [`correct_eog_ica()`](https://mrpheus.circadia-lab.uk/reference/correct_eog_ica.md)
+  removed the blink components with the mixing matrix the wrong way
+  round (fastICA’s model is `X = S %*% A`, with `A` components by
+  channels), so a blink was only partly removed and sometimes from the
+  wrong channels. It now removes the components’ own contribution; a
+  test on a known blink mixture requires the blink to be gone from every
+  channel.
+
 ### 🔬 Phase 2 of the PSG metrics roadmap: the research layer (experimental)
 
 Six new functions. All are **experimental and not validated**: they were
 written without expert-scored or reference data, their defaults are
-untested, and each says so once per session. **They have no tests yet**;
-they were checked only by running them on synthetic signals with known
-structure. The parity-tested
+untested, and each says so once per session. They are tested on
+synthetic signals with known structure (`test-compute_swa.R`,
+`test-compute_spindle_density.R`, `test-compute_so_spindle_coupling.R`,
+`test-detect_rems.R`, `test-compute_rswa.R` and
+`test-compute_hypoxic_burden.R`, with shared builders in
+`helper-resp-fixtures.R`), where each rule put back out one at a time
+makes a test fail; that checks the code does what it says, not that it
+agrees with other tools or with human scoring. The parity-tested
 [`compute_spindles()`](https://mrpheus.circadia-lab.uk/reference/compute_spindles.md)
 and
 [`compute_slow_oscillations()`](https://mrpheus.circadia-lab.uk/reference/compute_slow_oscillations.md)
@@ -61,6 +86,11 @@ are unchanged.
   that are not validated.
 - The README, `DESCRIPTION` and the pkgdown reference list them as
   experimental.
+- Fix found while writing the tests: the hourly summary of
+  [`compute_swa()`](https://mrpheus.circadia-lab.uk/reference/compute_swa.md)
+  gave every hour the same minutes and mean, because a column named
+  `hour` inside the table call hid the vector of hours; each hour is now
+  counted on its own.
 
 ### 🫁 Phase 1 of the PSG metrics roadmap, steps 2 to 4: respiratory events, limb movements, HRV (experimental)
 

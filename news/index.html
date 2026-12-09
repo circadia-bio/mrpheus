@@ -112,6 +112,12 @@
     <li><a class="dropdown-item" href="../articles/sleep-staging.html">Automatic AASM Sleep Staging</a></li>
     <li><a class="dropdown-item" href="../articles/eeg-preprocessing.html">PSG Preprocessing Pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/spectral-analysis.html">Spectral Analysis of Sleep EEG</a></li>
+    <li><a class="dropdown-item" href="../articles/uc-ingest-prepare.html">Ingest, prepare and clean a recording</a></li>
+    <li><a class="dropdown-item" href="../articles/uc-staging-spectral.html">Sleep staging and spectral analysis</a></li>
+    <li><a class="dropdown-item" href="../articles/uc-spindles-so.html">Spindles, slow oscillations and their coupling</a></li>
+    <li><a class="dropdown-item" href="../articles/uc-rem-limbs-arousals.html">Arousals, REM sleep and limb movements</a></li>
+    <li><a class="dropdown-item" href="../articles/uc-respiratory.html">Respiratory events, oximetry and hypoxic burden</a></li>
+    <li><a class="dropdown-item" href="../articles/uc-cardiac.html">Heart rate and heart rate variability</a></li>
     <li><a class="dropdown-item" href="../articles/sleep-staging-demo.html">Sleep Staging: Live Walkthrough (SC4001E0)</a></li>
   </ul></li>
 <li class="active nav-item dropdown">
@@ -138,8 +144,13 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="mrpheus-development-version">mrpheus (development version)<a class="anchor" aria-label="anchor" href="#mrpheus-development-version"></a></h2>
 <div class="section level3">
+<h3 id="books-website-use-cases-on-real-data-development-version">📚 Website: use cases on real data<a class="anchor" aria-label="anchor" href="#books-website-use-cases-on-real-data-development-version"></a></h3>
+<ul><li>Six new articles run every function on small excerpts of two open PhysioNet recordings (CAP Sleep Database <code>plm5</code>; St. Vincent’s / UCD Sleep Apnea Database <code>ucddb002</code>; both Open Data Commons Attribution License), with outputs and figures: ingesting and cleaning a recording, staging and spectral analysis, spindles and slow oscillations, arousals, REM and limb movements, respiratory events and oximetry, and heart rate variability. The excerpts, their attribution and the script that builds them (<code>data-raw/make_sample_data.py</code>) are in <code>vignettes/articles/data/</code>, which is not part of the built package.</li>
+<li>Fix: <code><a href="../reference/correct_eog_ica.html">correct_eog_ica()</a></code> removed the blink components with the mixing matrix the wrong way round (fastICA’s model is <code>X = S %*% A</code>, with <code>A</code> components by channels), so a blink was only partly removed and sometimes from the wrong channels. It now removes the components’ own contribution; a test on a known blink mixture requires the blink to be gone from every channel.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="microscope-phase-of-the-psg-metrics-roadmap-the-research-layer-experimental-development-version">🔬 Phase 2 of the PSG metrics roadmap: the research layer (experimental)<a class="anchor" aria-label="anchor" href="#microscope-phase-of-the-psg-metrics-roadmap-the-research-layer-experimental-development-version"></a></h3>
-<p>Six new functions. All are <strong>experimental and not validated</strong>: they were written without expert-scored or reference data, their defaults are untested, and each says so once per session. <strong>They have no tests yet</strong>; they were checked only by running them on synthetic signals with known structure. The parity-tested <code><a href="../reference/compute_spindles.html">compute_spindles()</a></code> and <code><a href="../reference/compute_slow_oscillations.html">compute_slow_oscillations()</a></code> are unchanged.</p>
+<p>Six new functions. All are <strong>experimental and not validated</strong>: they were written without expert-scored or reference data, their defaults are untested, and each says so once per session. They are tested on synthetic signals with known structure (<code>test-compute_swa.R</code>, <code>test-compute_spindle_density.R</code>, <code>test-compute_so_spindle_coupling.R</code>, <code>test-detect_rems.R</code>, <code>test-compute_rswa.R</code> and <code>test-compute_hypoxic_burden.R</code>, with shared builders in <code>helper-resp-fixtures.R</code>), where each rule put back out one at a time makes a test fail; that checks the code does what it says, not that it agrees with other tools or with human scoring. The parity-tested <code><a href="../reference/compute_spindles.html">compute_spindles()</a></code> and <code><a href="../reference/compute_slow_oscillations.html">compute_slow_oscillations()</a></code> are unchanged.</p>
 <ul><li>
 <code><a href="../reference/compute_swa.html">compute_swa()</a></code>: slow-wave activity (0.5 to 4 Hz absolute power per epoch, from <code><a href="../reference/compute_band_power.html">compute_band_power()</a></code>) by stage, by hour since sleep onset, and as a decay across the night: the log-linear fit of SWA against time over NREM epochs, as a slope, a half-life and an R squared. It is a one-number summary, not a fit of the two-process model.</li>
 <li>
@@ -153,6 +164,7 @@
 <li>
 <code><a href="../reference/compute_hypoxic_burden.html">compute_hypoxic_burden()</a></code>: the hypoxic burden of Azarbarzin and colleagues (2019) from the events of <code><a href="../reference/detect_apneas.html">detect_apneas()</a></code> and the SpO2 signal: the area under the pre-event baseline (the highest SpO2 in the 100 s before the end of the event) within a search window taken from the ensemble average of the SpO2 curves aligned at the event end, summed and divided by sleep time. It depends on events that are not validated.</li>
 <li>The README, <code>DESCRIPTION</code> and the pkgdown reference list them as experimental.</li>
+<li>Fix found while writing the tests: the hourly summary of <code><a href="../reference/compute_swa.html">compute_swa()</a></code> gave every hour the same minutes and mean, because a column named <code>hour</code> inside the table call hid the vector of hours; each hour is now counted on its own.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="lungs-phase-of-the-psg-metrics-roadmap-steps-to-respiratory-events-limb-movements-hrv-experimental-development-version">🫁 Phase 1 of the PSG metrics roadmap, steps 2 to 4: respiratory events, limb movements, HRV (experimental)<a class="anchor" aria-label="anchor" href="#lungs-phase-of-the-psg-metrics-roadmap-steps-to-respiratory-events-limb-movements-hrv-experimental-development-version"></a></h3>
